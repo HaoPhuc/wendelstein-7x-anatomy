@@ -1,0 +1,4 @@
+[
+  { "skip": "button.term", "reason": "inline prose glossary links keep natural line height and inline width inside running paragraphs" },
+  { "skip": ".skip", "reason": "skip-to-list accessibility link parked off screen until keyboard focus" }
+]
