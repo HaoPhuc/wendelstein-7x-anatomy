@@ -1,173 +1,242 @@
 <!doctype html>
-<!-- data-themes: the themes this build ships. The first build ships one; add "blueprint" once the owner has seen it. -->
-<html lang="en" class="t-drawing" data-themes="drawing">
+<html lang="en" class="tb-folded workbench t-drawing" data-theme="lab" data-themes="lab greyscale blueprint dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wendelstein 7-X anatomy</title>
+<title>Wendelstein 7-X · Interactive anatomy</title>
 <link rel="icon" href="data:,">
-<!--
-  The starter of the fusion-machine-anatomy skill: one static page, no build step, three.js from a CDN, the data
-  (data.js) and the geometry (machine.js) in their own classic scripts. It shows the architecture to grow, not a
-  finished product: the ink pass, the turntable camera, select / explode / inspect / take apart with steps, sheets with
-  evidence tags, one leader line drawn only while the view is still, links in the address, and a test API on window.
--->
-<style>
-  .t-drawing { --page: #ecebe6; --paper: #f3f1ea; --card: #fbfaf7; --ink: #1d1d1b; --muted: #5e5d57; --edge: #d6d3ca; --chip: #e7e4db; --accent: #0a736e; --accent-soft: #d8ecea; }
-  .t-blueprint { --page: #163f72; --paper: #1d4f8c; --card: #1a4782; --ink: #eef4ff; --muted: #b9cbe6; --edge: #3a6aa6; --chip: #285c9c; --accent: #ff8a7a; --accent-soft: #5a3a5c; }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; } /* a hidden bar must stay hidden whatever its display rule says */
-  html, body { margin: 0; height: 100%; }
-  body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--page); }
-  .page { display: flex; flex-direction: column; height: 100vh; }
-  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 14px; border-bottom: 1px solid var(--edge); background: var(--card); }
-  h1 { font-size: 16px; margin: 0; }
-  h1 span { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
-  .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: auto; }
-  button, select, input[type=search] { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 6px; min-height: 32px; padding: 3px 10px; }
-  button { cursor: pointer; }
-  button:hover { border-color: var(--accent); }
-  button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
-  button:disabled { opacity: 0.5; cursor: default; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
-  .banner { margin: 0; padding: 6px 14px; background: #fff1c2; color: #4d3a00; font-size: 13px; border-bottom: 1px solid #e5cf86; }
-  .app { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr minmax(300px, 28%); }
-  .view { position: relative; overflow: hidden; min-height: 280px; background: var(--paper); }
-  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  .panel { overflow: auto; border-left: 1px solid var(--edge); background: var(--card); padding: 12px 14px 40px; display: flex; flex-direction: column; }
-  .panel > * { flex: none; }
-  .panel.has-record #record { order: -1; } /* a selected part's record comes before the list, however long the list */
-  .panel .handle { order: -2; }
-  .panel h2 { font-size: 18px; margin: 0; }
-  .rhead { position: sticky; top: -12px; z-index: 2; margin: 0 -14px; padding: 12px 14px 6px; background: var(--card); border-bottom: 1px solid var(--edge); }
-  .rhead .chip { margin: 4px 0 0; }
-  .term { font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px dotted var(--muted); border-radius: 0; padding: 0; min-height: 0; cursor: help; }
-  .def { display: block; margin: 4px 0 8px; padding: 6px 8px; border-left: 3px solid var(--accent); background: var(--paper); }
-  .handle { display: none; }
-  .panel h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 18px 0 6px; }
-  .list { list-style: none; margin: 8px 0; padding: 0; }
-  .list li { display: flex; gap: 4px; margin: 2px 0; }
-  .list .row { flex: 1; text-align: left; display: flex; justify-content: space-between; gap: 8px; }
-  .list .grp { font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 10px; }
-  .row.on { border-color: var(--accent); background: var(--accent-soft); }
-  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--muted); margin-right: 4px; }
-  .dot.spec { background: var(--muted); } .dot.photo { background: linear-gradient(90deg, var(--muted) 50%, transparent 50%); }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  td { border-top: 1px solid var(--edge); padding: 4px 4px 4px 0; vertical-align: top; }
-  td:first-child { color: var(--muted); width: 42%; }
-  .num { font-variant-numeric: tabular-nums; }
-  .chip { display: inline-block; font-size: 12px; line-height: 1.5; padding: 0 6px; border-radius: 9px; background: var(--chip); color: var(--ink); margin-left: 4px; white-space: nowrap; }
-  .chip.awaiting { background: transparent; border: 1px dashed var(--muted); }
-  .chip.verify { background: #f3d36b; color: #3a2c00; }
-  .sheet { border: 1px solid var(--edge); border-radius: 8px; padding: 8px 10px; margin: 8px 0; background: var(--paper); }
-  .sheet.hot { border-color: var(--accent); }
-  .sheet header { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-weight: 600; }
-  .made { display: flex; gap: 6px; align-items: center; justify-content: space-between; width: 100%; text-align: left; margin: 2px 0; }
-  .isobar { position: absolute; top: 10px; left: 10px; right: 10px; padding: 6px 8px; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; z-index: 3; }
-  .isorow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .isobar strong { margin-right: 6px; }
-  .isobar .cap { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
-  .grp { display: inline-flex; gap: 2px; align-items: center; }
-  .tip { position: absolute; pointer-events: none; padding: 2px 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--edge); font-size: 12px; white-space: nowrap; }
-  .overlay { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
-  .overlay line { stroke: var(--accent); stroke-width: 1.5; }
-  .overlay circle { fill: var(--accent); }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; z-index: 9; background: var(--card); padding: 6px; }
-  .fallback { padding: 24px; }
-  @media (max-width: 960px) and (min-width: 661px) {
-    .page { height: auto; }
-    .app { grid-template-columns: 1fr; grid-template-rows: 62vh auto; }
-    .panel { border-left: 0; border-top: 1px solid var(--edge); }
-  }
-  /* Keep --peek equal to PEEK in the script: the camera frames above the peeking sheet and never moves when it opens. */
-  @media (max-width: 660px) {
-    .page { height: 100vh; height: 100dvh; }
-    .top { flex-wrap: nowrap; padding: 6px 10px; gap: 8px; }
-    .top h1 { flex: none; font-size: 15px; }
-    .tools { flex-wrap: nowrap; overflow-x: auto; min-width: 0; }
-    .tools > * { flex: none; }
-    .banner { padding: 4px 10px; }
-    .app { display: block; position: relative; --peek: 30%; }
-    .view { position: absolute; inset: 0; min-height: 0; }
-    .panel { position: absolute; left: 0; right: 0; bottom: 0; height: var(--peek); z-index: 4; border-left: 0; border-top: 1px solid var(--edge);
-      border-radius: 12px 12px 0 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12); padding-top: 0; }
-    .panel.open { height: 85%; }
-    .handle { display: block; position: sticky; top: 0; z-index: 3; height: 44px; width: calc(100% + 28px); margin: 0 -14px 6px; border: 0; border-bottom: 1px solid var(--edge); border-radius: 12px 12px 0 0; background: var(--card); }
-    .rhead { top: 44px; }
-    .isorow { flex-wrap: nowrap; overflow-x: auto; }
-    .isorow > * { flex: none; }
-  }
-  @media (pointer: coarse) { button, select, input, input[type=search] { min-height: 44px; min-width: 44px; } button.term { min-height: 0; min-width: 0; } } /* same weight as the rule above */
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-</style>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="workspace.css">
+<link rel="stylesheet" href="w7x.css">
 <script>
-  // Pick the theme before the first paint, a link's first, then the saved choice, so no theme flashes.
-  try {
-    const shipped = document.documentElement.dataset.themes.split(/\s+/);
-    const t = (/[#&]theme=(\w+)/.exec(location.hash) || [])[1] || localStorage.getItem('anatomy-theme');
-    if (shipped.includes(t)) document.documentElement.className = `t-${t}`;
-  } catch { /* storage unavailable */ }
+// Pre-paint theme restore so there is no flash on reload or themed deep link.
+(function () {
+  var valid = { lab: 1, greyscale: 1, blueprint: 1, dark: 1 };
+  var m = /[?#&]theme=([a-z]+)/.exec(location.hash + '&' + location.search);
+  var t = m && valid[m[1]] ? m[1] : null;
+  if (!t) try { var s = localStorage.getItem('anatomy-theme'); if (s && valid[s]) t = s; } catch (e) {}
+  t = t || 'lab';
+  var r = document.documentElement;
+  r.dataset.theme = t;
+  r.classList.toggle('holo', t === 'dark');
+  r.classList.toggle('greyscale', t === 'greyscale');
+  r.classList.toggle('blueprint', t === 'blueprint');
+  r.classList.remove('t-drawing', 't-greyscale', 't-blueprint', 't-dark');
+  r.classList.add(t === 'lab' ? 't-drawing' : 't-' + t);
+})();
 </script>
-<script type="importmap">
-  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
-</script>
+<script src="vendor/three.min.js"></script>
 </head>
 <body>
-<a class="skip" href="#search">Skip to the parts list</a>
-<div class="page">
-  <header class="top">
-    <h1>Wendelstein 7-X <span>Interactive anatomy · OP2 standard configuration · Reference only</span></h1>
-    <div class="tools">
-      <button id="bExplode" aria-pressed="false" title="Explode (E)">Explode</button>
-      <label id="spreadWrap" hidden>Spread <input id="sSpread" type="range" min="0.4" max="2.5" step="0.1" value="1"><output id="oSpread" class="num">1.0×</output></label>
-      <button id="bHome" title="Home view (0)">Home</button>
-      <label id="themeWrap">Theme <select id="theme"></select></label>
-      <button id="bLink">Copy link</button>
+<a class="skip" id="skip" href="#search">Skip to the assembly</a>
+<div class="app">
+  <header class="top" id="strip" data-tab="explore">
+    <div class="ts-r1">
+      <div class="brand">
+        <svg class="coil-mark" viewBox="0 0 42 36" aria-hidden="true" fill="none" stroke="currentColor">
+          <path class="cm-vessel" stroke-width="2.1" stroke-linejoin="round" d="M21 4.2C23.8 4.2 25.1 7.6 27.6 8.6C30.1 9.6 33.4 7.7 35 10.1C36.6 12.5 34.1 15.4 34.5 18.2C34.9 21 37.8 23.3 36.2 25.9C34.6 28.5 31 27.2 28.5 28.8C26 30.4 24.4 33.2 21 33.2C17.6 33.2 16 30.4 13.5 28.8C11 27.2 7.4 28.5 5.8 25.9C4.2 23.3 7.1 21 7.5 18.2C7.9 15.4 5.4 12.5 7 10.1C8.6 7.7 11.9 9.6 14.4 8.6C16.9 7.6 18.2 4.2 21 4.2Z"/>
+          <path class="cm-coil" stroke-width="1.3" opacity="0.68" d="M21 9.5C25.9 9.5 29.8 13.4 29.8 18.3C29.8 23.2 25.9 27.1 21 27.1C16.1 27.1 12.2 23.2 12.2 18.3C12.2 13.4 16.1 9.5 21 9.5Z"/>
+        </svg>
+        <h1><span class="brand-long">Wendelstein 7-X</span><span class="brand-short" aria-hidden="true">W7-X</span><span class="sr-only"> OP2 · Interactive anatomy of a superconducting stellarator</span></h1>
+      </div>
+      <nav class="ts-tabs" aria-label="Study workspace">
+        <button type="button" id="tsExplore" aria-label="Study overview" aria-controls="inspBody" aria-current="page">Study</button>
+        <button type="button" id="tsInstall" aria-label="Install reference sheets" aria-controls="install" title="Representative equatorial port cover reference">Install</button>
+        <a id="tsDocs" class="ts-doc" href="#" download="W7-X-reference.html" title="Download the Wendelstein 7-X study reference">Documentation <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M2 10v3h12v-3"/></svg></a>
+        <span id="tsPart" hidden>Inspecting · <b id="tsPartName"></b></span>
+      </nav>
+      <div class="ts-util">
+        <button type="button" id="bFind" aria-label="Find a part" class="ts-find" title="Find a part (/)"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4l3.6 3.6"/></svg><span>Find a part…</span><kbd>/</kbd></button>
+        <button type="button" id="bVoice" aria-label="Voice control" aria-pressed="false" aria-controls="dialog" title="Use a spoken or typed command to inspect a part or ask a question (V)"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="1.8" width="4" height="7.4" rx="2"/><path d="M3.6 7.6a4.4 4.4 0 0 0 8.8 0M8 12v2.2M5.6 14.2h4.8"/></svg><span class="lbl">Voice</span></button>
+        <button type="button" id="bHand" aria-label="Hand control" aria-pressed="false" aria-controls="dialog" title="Use an open hand to turn, pinch to zoom (X)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 7.6V3.4a1.05 1.05 0 0 1 2.1 0V6m0-3.6a1.05 1.05 0 0 1 2.1 0V6m0-2.9a1.05 1.05 0 0 1 2.1 0V7m0-2.6a1.05 1.05 0 0 1 2.1.6v3.2c0 3-1.7 5.3-4.4 5.3-2.2 0-3.4-1-4.5-3L3.1 7.3c-.35-.7.1-1.5.9-1.5.5 0 .8.3 1.2.8z"/></svg><span class="lbl">Hand</span></button>
+        <div class="ts-menu">
+          <button type="button" id="bLook" aria-haspopup="true" aria-expanded="false" aria-controls="looks" title="Choose appearance"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l5 2.9v6.6l-5 2.9-5-2.9V4.7zM3 4.7l5 2.9 5-2.9M8 7.6v6.6"/></svg><span class="lbl" id="lookName">Colour</span><span class="lbl mode" aria-hidden="true">mode</span><i class="car" aria-hidden="true"></i></button>
+          <div class="mb lookmenu" role="radiogroup" aria-label="Theme" id="looks" hidden>
+            <button type="button" role="radio" data-look="lab" aria-checked="true" title="Colour: the stellarator in material colours"><svg viewBox="0 0 16 16"><circle cx="6" cy="6.3" r="3.6"/><circle cx="10" cy="6.3" r="3.6"/><circle cx="8" cy="9.7" r="3.6"/></svg><span class="lbl">Colour</span></button>
+            <button type="button" role="radio" data-look="greyscale" aria-checked="false" title="Greyscale: CAD line shading on white paper"><svg viewBox="0 0 16 16"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><path d="M1.5 3.5h4.3v9H1.5z" fill="currentColor"/><path d="M5.8 3.5h4.4v9H5.8z" fill="currentColor" fill-opacity=".45"/></svg><span class="lbl">Greyscale</span></button>
+            <button type="button" role="radio" data-look="blueprint" aria-checked="false" title="Blueprint: white drafting lines on blue paper"><svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1"/><path d="M9.5 13.5v-3h5M4 6h5M4 6v4"/></svg><span class="lbl">Blueprint</span></button>
+            <button type="button" role="radio" data-look="dark" aria-checked="false" title="Hologram: steel-blue projection on night"><svg viewBox="0 0 16 16"><path d="M8 1.8l5 2.9v6.6l-5 2.9-5-2.9V4.7zM3 4.7l5 2.9 5-2.9M8 7.6v6.6"/></svg><span class="lbl">Hologram</span></button>
+            <div class="look-sep" aria-hidden="true"></div>
+            <button type="button" id="bLegend">Material key…</button>
+          </div>
+        </div>
+        <button type="button" id="bSettings" aria-label="Settings" title="Settings for text size, keyboard and ghost"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.6v1.8M8 12.6v1.8M1.6 8h1.8M12.6 8h1.8M3.5 3.5l1.3 1.3M11.2 11.2l1.3 1.3M3.5 12.5l1.3-1.3M11.2 4.8l1.3-1.3"/><circle cx="8" cy="8" r="4.6"/></svg><span class="lbl">Settings</span></button>
+        <button type="button" id="bHelp" title="Keys, gestures and settings" aria-label="Help: keys, gestures and settings"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M6.1 6.3a1.9 1.9 0 1 1 2.8 1.7c-.6.4-.9.8-.9 1.5M8 11.6v.2"/></svg><span class="lbl">Help</span></button>
+        <button type="button" id="bLinkHere" class="share" aria-label="Copy link" title="Copy a link to what is shown: the view, the theme and what is selected"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8"/></svg><span class="lbl">Copy link</span></button>
+        <span class="ts-sep" aria-hidden="true"></span>
+        <button type="button" id="bPanels" aria-pressed="true" title="The panel at the right: hide it to give the view the room (F hides the top bar too)" aria-label="Side panel"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M10 2.5v11"/><path class="fill" d="M10 2.5h3a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-3z"/></svg></button>
+        <button type="button" class="fold" data-panel="top" id="bTopFold" title="Hide the top bar to give the view the room (F hides the panel too)" aria-label="Hide the top bar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 9.5 8 5.5l4 4"/></svg></button>
+      </div>
     </div>
   </header>
-  <p id="banner" class="banner" hidden></p>
-  <main class="app">
-    <section class="view" id="stage" aria-label="3D view of the machine">
+
+  <figure class="view" id="card">
+    <div class="stage" id="stage" tabindex="0" role="application" aria-label="3D model of Wendelstein 7-X OP2. Drag to turn, right-drag to pan, scroll to zoom, double-click a part to inspect it on its own.">
       <canvas id="canvas" tabindex="0" aria-describedby="viewDesc"></canvas>
-      <div id="isobar" class="isobar" hidden>
-        <div class="isorow">
-        <strong id="isoName"></strong>
-        <span class="grp" id="gPieces"><button id="bPrev" aria-label="Previous piece" title="Previous piece (,)">‹</button><button id="bAll" title="Every piece">All</button><button id="bNext" aria-label="Next piece" title="Next piece (.)">›</button></span>
-        <button id="bApart" aria-pressed="false" title="Take apart (T)">Take apart</button>
-        <label id="apartWrap" hidden>Spread <input id="sApart" type="range" min="0.4" max="2.5" step="0.1" value="1"></label>
-        <span class="grp" id="gSteps" hidden><button id="bStepPrev" aria-label="Previous step">‹</button><span id="stepLbl" class="num">All</span><button id="bStepNext" aria-label="Next step">›</button></span>
-        <button id="bGhost" aria-pressed="true" title="Ghost of the rest (G)">Ghost</button>
-        <button id="bDone" title="Back to the assembly">Done</button>
+    </div>
+    <svg class="draft" id="draft" aria-hidden="true"></svg>
+    <div class="fallback" id="fallback" hidden>This figure needs WebGL. The parts list and the sources still work.</div>
+
+    <div class="toolbar" id="toolbar">
+      <div class="ts-r2" id="tsRow">
+        <div class="ts-page isobar" data-tab="explore" id="rowExplore" role="group" aria-label="Assembly tools">
+          <div class="ts-g"><div class="ts-c">
+            <button type="button" id="bExplode" class="toggle tb" aria-pressed="false" title="Show the exploded diagram (E)"><svg viewBox="0 0 16 16"><path d="M8 1.2v3.2M6.4 2.8 8 1.2l1.6 1.6M8 14.8v-3.2M6.4 13.2 8 14.8l1.6-1.6M1.2 8h3.2M2.8 6.4 1.2 8l1.6 1.6M14.8 8h-3.2M13.2 6.4 14.8 8l-1.6 1.6"/><rect x="6" y="6" width="4" height="4" rx=".6"/></svg><span class="lbl">Explode</span><span class="ind" aria-hidden="true"></span></button>
+            <button type="button" id="bCut" aria-label="Cutaway" class="toggle tb" aria-pressed="false" title="Open the front of the assembly to show the plasma and divertor (C)"><svg viewBox="0 0 16 16"><path d="M2.5 5.5 8 2.5l5.5 3v5L8 13.5l-5.5-3z"/><path d="M2.5 5.5 8 8.5l5.5-3M8 8.5v5"/></svg><span class="lbl">Cutaway</span><span class="ind" aria-hidden="true"></span></button>
+            <button type="button" id="plasmaSwitch" role="switch" aria-checked="true" aria-label="Show plasma" title="Show or hide plasma (P)">Plasma<i></i></button>
+            <label class="slide" id="spreadWrap" hidden title="Spacing in the exploded diagram ([ and ])"><span class="sl-head">Spread <output id="oSpread">1.0×</output></span><input type="range" id="sSpread" min="0.4" max="2.5" step="0.05" value="1" aria-label="Explode distance"></label>
+          </div><small>Diagram</small></div>
         </div>
-        <p id="stepCap" class="cap" hidden></p>
       </div>
-      <div id="tip" class="tip" hidden></div>
-      <p id="viewDesc" class="sr-only"></p>
-      <div id="fallback" class="fallback" hidden>This page needs WebGL. The parts list and every sheet still work.</div>
+      <div class="viewbar" id="viewbar">
+        <div class="navcluster" id="navCluster" role="group" aria-label="View">
+          <div class="mb">
+            <button type="button" id="bHome" class="tb" title="Home view: the whole stellarator (0, or double-click empty space)" aria-label="Home view"><svg viewBox="0 0 16 16"><path d="M2 7.5L8 2l6 5.5M3.8 6v8h8.4V6"/><path d="M6.6 14v-3.4h2.8V14"/></svg><span class="lbl" aria-hidden="true">Home</span></button>
+            <button type="button" id="bViews" class="tb" aria-haspopup="menu" aria-expanded="false" aria-controls="viewMenu" title="Look from a side (1–4), as a click on an axis of the triad does" aria-label="Views: look from a side"><svg viewBox="0 0 16 16"><path d="M8 1.8l5.5 3.1v6.2L8 14.2l-5.5-3.1V4.9z"/><path d="M2.5 4.9L8 8l5.5-3.1M8 8v6.2"/></svg><span class="lbl" aria-hidden="true">Views</span></button>
+            <button type="button" data-drag="orbit" id="bOrbit" class="tb" aria-pressed="true" title="Left-drag turns the view like a turntable (O)" aria-label="Orbit with left-drag"><svg viewBox="0 0 16 16"><ellipse cx="8" cy="9.2" rx="6.2" ry="2.6"/><path d="M8 1.6v9.6M6.4 3.2 8 1.6l1.6 1.6M10.8 12.3l1.3-.8-.5-1.4"/></svg><span class="lbl" aria-hidden="true">Orbit</span></button>
+            <button type="button" data-drag="pan" id="bPan" class="tb" aria-pressed="false" title="Pan with left-drag. Shift-drag always pans." aria-label="Pan with left-drag"><svg viewBox="0 0 16 16"><path d="M8 1.5v13M1.5 8h13M6 3.5l2-2 2 2M6 12.5l2 2 2-2M3.5 6l-2 2 2 2M12.5 6l2 2-2 2"/></svg><span class="lbl" aria-hidden="true">Pan</span></button>
+            <span class="zoompair" role="group" aria-label="Zoom">
+              <button type="button" id="bZoomOut" class="zoom" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l4 4M5 7h4"/></svg></button><button type="button" id="bZoomIn" class="zoom" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l4 4M5 7h4M7 5v4"/></svg></button>
+              <span class="lbl" aria-hidden="true">Zoom</span>
+            </span>
+            <button type="button" id="bAxis" class="tb" aria-pressed="true" title="Turn about the machine’s own axis wherever you pan (R)" aria-label="Axis: turn about the machine’s axis"><svg viewBox="0 0 16 16"><path d="M8 1.5v13"/><ellipse cx="8" cy="9" rx="6" ry="2.4"/><path d="M9.6 10.3 8 11.4l1.6 1.1"/></svg><span class="lbl" aria-hidden="true">Axis</span></button>
+            <button type="button" id="bRotate" class="tb" aria-pressed="false" aria-label="Auto-rotate" title="Start automatic rotation">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path class="play" d="M4.5 2.5 13 8l-8.5 5.5Z"/><path class="pause" d="M5 3v10M11 3v10"/></svg>
+            </button>
+            <button type="button" id="openTop" class="tb" hidden title="Show the top bar again (F shows the panel too)" aria-label="Show the top bar"><svg viewBox="0 0 16 16"><path d="M4 6.5 8 10.5l4-4"/></svg><span class="lbl" aria-hidden="true">Top bar</span></button>
+            <button type="button" id="openInsp" class="tb" hidden title="Show the panel again (F shows the top bar too)" aria-label="Show the panel"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M10 2.5v11"/></svg><span class="lbl" aria-hidden="true">Panel</span></button>
+          </div>
+          <div class="vmenu" id="viewMenu" role="menu" aria-label="Look from" hidden>
+            <button type="button" role="menuitem" data-view="iso">Three-quarter <span>1</span></button>
+            <button type="button" role="menuitem" data-view="front">Front <span>2</span></button>
+            <button type="button" role="menuitem" data-view="right">Right <span>3</span></button>
+            <button type="button" role="menuitem" data-view="top">Above <span>4</span></button>
+            <button type="button" role="menuitem" data-view="back">Back</button>
+            <button type="button" role="menuitem" data-view="left">Left</button>
+            <button type="button" role="menuitem" data-view="bottom">Below</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ts-selected" id="gSelected" role="group" aria-label="Selected part" hidden>
+      <span id="selectionName"></span><span id="selectionCount"></span>
+      <button type="button" id="bInspectSelected" title="Inspect the selected part (I)">Inspect</button>
+      <button type="button" id="bClearSelected" aria-label="Clear selection" title="Clear selection">✕</button>
+    </div>
+    <svg class="triad" id="triad" viewBox="-42 -42 84 84" aria-label="Orientation. Click an axis to look along it." role="group"></svg>
+    <div id="notice" hidden></div>
+    <div id="isobar" hidden>
+      <div class="isorow">
+        <strong id="isoName"></strong>
+        <span class="grp" id="gPieces"><button type="button" id="bPrev" aria-label="Previous piece" title="Previous piece (,)">‹</button><button type="button" id="bAll" title="Every piece">All</button><button type="button" id="bNext" aria-label="Next piece" title="Next piece (.)">›</button></span>
+        <button type="button" id="bApart" aria-pressed="false" title="Take apart (T)">Take apart</button>
+        <label id="apartWrap" hidden>Spread <input id="sApart" type="range" min="0.4" max="2.5" step="0.1" value="1"></label>
+        <span class="grp" id="gSteps" hidden><button type="button" id="bStepPrev" aria-label="Previous step">‹</button><span id="stepLbl" class="num">All</span><button type="button" id="bStepNext" aria-label="Next step">›</button></span>
+        <button type="button" id="bGhost" aria-pressed="true" title="Ghost of the rest (G)">Ghost</button>
+        <button type="button" id="bSheets" aria-pressed="true" title="Show kept and preview sheets">Sheets</button>
+        <button type="button" id="bDone" title="Back to the assembly (Esc)">Done</button>
+      </div>
+      <p id="stepCap" class="cap" hidden></p>
+    </div>
+    <div id="tip" class="tip" hidden></div>
+    <p id="viewDesc" class="sr-only"></p>
+  </figure>
+
+  <div class="grip right" data-panel="insp" role="separator" aria-orientation="vertical" aria-label="Width of the panel" tabindex="0" title="Drag to size the panel · double-click for the default"></div>
+  <aside class="panel insp" id="inspPanel" aria-label="Inspector" data-tab="machine">
+    <div class="panel-head">
+      <div class="head-row">
+        <div class="tabs" role="tablist" aria-label="Inspector">
+          <button type="button" role="tab" id="tMachine" aria-selected="true" aria-controls="inspBody treePanel"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="10" height="12.5" rx="1.5"/><path d="M6 1.5h4v2H6zM5.5 7h5M5.5 9.5h5M5.5 12h3"/></svg>Components <span id="partTotal"></span></button>
+          <button type="button" role="tab" id="tRun" aria-selected="false" aria-controls="inspBody"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1.5h4M6.8 1.5v4.4L3 12.6a1.3 1.3 0 0 0 1.1 1.9h7.8a1.3 1.3 0 0 0 1.1-1.9L9.2 5.9V1.5M4.6 10h6.8"/></svg>Run guide</button>
+          <button type="button" role="tab" id="tPart" aria-selected="false" aria-controls="inspBody" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l5 2.9v6.6l-5 2.9-5-2.9V4.7zM3 4.7l5 2.9 5-2.9M8 7.6v6.6"/></svg>Part record</button>
+        </div>
+        <button type="button" id="toDiagram">↑ Diagram</button>
+        <button type="button" class="fold" data-panel="insp" title="Hide the panel to give the view the room (F hides the top bar too)" aria-label="Hide the panel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+      </div>
+    </div>
+    <div class="panel-body doc" id="inspBody" role="tabpanel"></div>
+    <section class="comp tree" id="treePanel" aria-labelledby="treeTitle">
+      <div class="comp-head">
+        <h3 class="sr-only" id="treeTitle">Components</h3>
+        <div class="search-box"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4l3.6 3.6"/></svg><input class="search" id="search" type="search" placeholder="Find a part or size…" aria-label="Find a part" aria-describedby="searchNote" autocomplete="off"></div>
+        <button type="button" id="closeIndex">Close list</button>
+        <p class="search-note" id="searchNote" role="status" hidden></p>
+        <select id="compFilter" aria-label="Filter by group"></select>
+      </div>
+      <div class="comp-scroll" id="compScroll">
+        <div class="panel-body" id="tree"><ul id="list" class="tree-root"></ul></div>
+        <div class="doc machine-more-box" id="machineMore"></div>
+      </div>
     </section>
-    <aside class="panel" id="panel" aria-label="Parts and records">
-      <button id="bSheet" class="handle" aria-expanded="false" aria-controls="panel">Show more</button>
-      <input id="search" type="search" placeholder="Find a part or a size (/)" aria-label="Find a part" style="width:100%">
-      <ul id="list" class="list"></ul>
-      <div id="record"></div>
-    </aside>
-  </main>
+    <div class="keyfigs" id="keyFigs">
+      <h3 class="kf-title">Key figures <span class="refs" id="kfRefs"></span></h3>
+      <div class="kf-row" id="kfRow"></div>
+    </div>
+    <div class="insp-foot" role="tablist" aria-label="Reference">
+      <button type="button" role="tab" id="tHelp" aria-selected="false" aria-controls="inspBody"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.6v1.8M8 12.6v1.8M1.6 8h1.8M12.6 8h1.8M3.5 3.5l1.3 1.3M11.2 11.2l1.3 1.3M3.5 12.5l1.3-1.3M11.2 4.8l1.3-1.3"/><circle cx="8" cy="8" r="4.6"/></svg>Controls guide</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" role="tab" id="tSources" aria-selected="false" aria-controls="inspBody"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8"/></svg>Sources</button>
+    </div>
+  </aside>
+
+  <section class="install" id="install" aria-labelledby="instTitle" hidden>
+    <header class="inst-head">
+      <div class="inst-title">
+        <h2 id="instTitle" tabindex="-1">Install reference</h2>
+        <p id="instMeta"></p>
+      </div>
+      <span class="inst-status" id="instStatus"></span>
+      <div class="inst-acts">
+        <button type="button" id="instPrint" title="Print the kit and a sheet for each selected joint, or save them as a PDF">Print or save PDF</button>
+        <button type="button" id="instCsv" title="Download the selected joints' kit lines and owner-data gaps as CSV">Download CSV</button>
+        <button type="button" id="instBack" class="primary">Back to Study</button>
+      </div>
+    </header>
+    <p class="inst-note" id="instNote"></p>
+    <div class="inst-body">
+      <nav class="inst-index" aria-labelledby="instIndexH">
+        <div class="inst-index-head">
+          <h3 id="instIndexH">Port joints</h3>
+          <span id="instCount" aria-live="polite"></span>
+        </div>
+        <div class="inst-pick">
+          <button type="button" id="instKit">Kit for the selected</button>
+          <button type="button" id="instAll">Select all</button>
+          <button type="button" id="instNone">Clear</button>
+        </div>
+        <div id="instList"></div>
+      </nav>
+      <div class="inst-doc" id="instDoc"></div>
+    </div>
+  </section>
+
+  <footer class="statbar" id="statbar">
+    <svg class="mouse" viewBox="0 0 16 16" aria-hidden="true"><rect x="4.5" y="1.8" width="7" height="12.4" rx="3.5"/><path d="M8 4v2.4"/></svg>
+    <div class="hint" id="hint"></div>
+    <div class="scale" id="scale2" aria-hidden="true"><i></i><span></span></div>
+    <div class="ro" id="roLine" aria-hidden="true"></div>
+  </footer>
 </div>
+<div id="instPack" class="inst-pack"></div>
+<dialog id="dialog" aria-labelledby="modalTitle"><header><h2 id="modalTitle"></h2><button type="button" aria-label="Close dialog" id="closeDialog">×</button></header><div id="contents"></div></dialog>
+<p id="banner" class="banner" hidden></p>
 <svg id="overlay" class="overlay" aria-hidden="true"><line id="leader" visibility="hidden"/><circle id="leaderEnd" r="3" visibility="hidden"/></svg>
 <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+<div id="themeWrap" hidden><select id="theme"></select></div>
 
 <script src="w7x-curves.js"></script>
 <script src="data-sources.js"></script>
 <script src="data-magnets.js"></script>
 <script src="data-vessels.js"></script>
+<script src="joints.js"></script>
 <script src="machine.js"></script>
 <script type="module">
-import * as THREE from 'three';
-
-THREE.ColorManagement.enabled = false; // colours show exactly as written
+const THREE = window.THREE;
+THREE.ColorManagement.enabled = false;
 const DOCS = window.MACHINE_DOCS;
+const JOINTS_DATA = window.MACHINE_JOINTS;
 const $ = (id) => document.getElementById(id);
 const V3 = THREE.Vector3, DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -181,21 +250,30 @@ const partById = new Map(DOCS.PARTS.map((p) => [p.id, p]));
 const srcById = new Map(DOCS.SOURCES.map((s) => [s.id, s]));
 const slug = (t) => String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-// ---------- Evidence: every value carries a tag, and the page says what each tag means ----------
+// ---------- Evidence ----------
 const TAGS = { measured: 'Photo measurement', photo: 'Photo estimate', std: 'Standard reference', derived: 'Derived', assumed: 'Assumed', awaiting: 'Awaiting owner data', verify: 'To verify' };
-const TAG_KEY = { measured: 'measured on a photo whose scale was fitted to parts of known size (method in MEASUREMENTS.md)', photo: 'estimated from photographs', std: 'follows from a published standard; the machine\'s own part is not published',
-  derived: 'worked out from tagged values', assumed: 'picked for the drawing; the real part may differ', awaiting: 'no source gives it; the owner has been asked',
-  verify: 'drafted (or the starter\'s demonstration value) and not yet read on its source; must not survive into a shared page' };
+const TAG_KEY = {
+  measured: 'measured on a photo whose scale was fitted to parts of known size',
+  photo: 'estimated from photographs',
+  std: 'follows from a published standard; the machine\'s own part is not published',
+  derived: 'worked out from tagged values',
+  assumed: 'picked for the drawing; the real part may differ',
+  awaiting: 'no source gives it; the owner has been asked',
+  verify: 'drafted and not yet read on its source; must not survive into a shared page',
+};
 const tagLabel = (t) => (srcById.has(t) ? `Published · ${t}` : TAGS[t] || t);
-// A tag is a source id, an evidence word, or a list of them (['S7', 'verify'] while a drafted value waits to be read).
 const tagList = (t) => (Array.isArray(t) ? t : [t]);
-function chip(t) { const c = el('span', `chip ${srcById.has(t) ? 'src' : t}`, tagLabel(t)); c.title = srcById.has(t) ? srcById.get(t).title : TAG_KEY[t] || ''; return c; }
+function chip(t) {
+  const c = el(srcById.has(t) ? 'a' : 'span', `chip ${srcById.has(t) ? 'src' : t}`, tagLabel(t));
+  if (srcById.has(t)) { c.href = srcById.get(t).url; c.target = '_blank'; c.rel = 'noopener'; }
+  c.title = srcById.has(t) ? srcById.get(t).title : TAG_KEY[t] || '';
+  return c;
+}
 const chips = (t) => tagList(t).map(chip);
-// Sheets belong to sub-parts. SUBMAP names the sheet a drawn 'part|sub' shows; '*|sub' serves every part with that
-// sub-part, so one DN160CF flange sheet is written once. Without a SUBMAP entry, a SUBDOCS key 'part|sub' still works.
+
 const SUBMAP = DOCS.SUBMAP || {};
 const sheetKey = (part, sub) => SUBMAP[`${part}|${sub}`] || SUBMAP[`*|${sub}`] || (DOCS.SUBDOCS[`${part}|${sub}`] ? `${part}|${sub}` : null);
-// Every row of every kind, with where it sits, so the checks and the count of values to verify see the same rows.
+
 function allRows() {
   const rows = [];
   for (const r of DOCS.HEADLINE || []) rows.push([`headline: ${r[0]}`, r[2]]);
@@ -209,7 +287,6 @@ function allRows() {
   if (DOCS.ORDER) for (const [part, o] of Object.entries(DOCS.ORDER)) rows.push([`order of ${part}`, o.tag]);
   return rows;
 }
-// Data integrity: a broken link between the data and the drawing is an error, so the check suites fail on it.
 function checkData(subNames) {
   const tagOk = (t) => srcById.has(t) || t in TAGS;
   for (const [where, tg] of allRows()) {
@@ -217,12 +294,7 @@ function checkData(subNames) {
     if (!l.length) console.error(`No tag on ${where}`);
     for (const t of l) if (!tagOk(t)) console.error(`Unknown tag "${t}" on ${where}`);
   }
-  const cited = new Set([
-    ...allRows().flatMap((r) => (r[1] == null ? [] : tagList(r[1]))),
-    ...DOCS.PARTS.flatMap((p) => p.sources || []),
-    ...Object.values(DOCS.SUBDOCS).flatMap((d) => d.sources || []),
-    ...(DOCS.GLOSSARY || []).map((g) => g.src).filter(Boolean),
-  ]);
+  const cited = new Set([...allRows().flatMap((r) => (r[1] == null ? [] : tagList(r[1]))), ...DOCS.PARTS.flatMap((p) => p.sources || [])]);
   for (const s of DOCS.SOURCES) {
     if (!cited.has(s.id) && !s.background) console.error(`Source ${s.id} is cited by nothing: cite it, or mark it background: true`);
     if (!s.who || !s.title) console.error(`Source ${s.id} needs who published it and a title`);
@@ -242,39 +314,92 @@ function checkData(subNames) {
   for (const key of Object.keys(DOCS.SUBDOCS)) if (!reached.has(key)) console.error(`Sheet ${key} is shown by no drawn sub-part`);
   for (const [part, o] of Object.entries(DOCS.ORDER)) for (const s of o.steps) for (const sub of s.subs) if (!subNames.has(`${part}|${sub}`)) console.error(`ORDER ${part}: no sub-part "${sub}"`);
   for (const g of DOCS.GLOSSARY || []) if (!(g.match instanceof RegExp) || !g.match.test(g.term)) console.error(`Glossary ${g.id}: its match must find its own term "${g.term}"`);
+  if (JOINTS_DATA) {
+    for (const j of JOINTS_DATA.JOINTS) {
+      for (const k of j.kit) {
+        if (!DOCS.SUBDOCS[k.doc]) console.error(`Joint ${j.id}: missing SUBDOC "${k.doc}"`);
+        if (!subNames.has(`${k.from[0]}|${k.from[2]}`)) console.error(`Joint ${j.id}: missing drawn sub "${k.from[0]}|${k.from[2]}"`);
+        const d = DOCS.SUBDOCS[k.doc];
+        if (d) for (const rowLabel of k.rows || []) if (!d.rows.some((r) => r[0] === rowLabel)) console.error(`Joint ${j.id}: sheet ${k.doc} missing row "${rowLabel}"`);
+      }
+    }
+  }
 }
-// Values still tagged 'verify' (the starter's demonstration values, or drafts not yet read on their source) are
-// counted out loud in a banner until none remain.
 const toVerify = allRows().filter((r) => r[1] != null && tagList(r[1]).includes('verify')).length;
-if (toVerify) { $('banner').hidden = false; $('banner').textContent = `${toVerify} values still to verify: this is not yet a checked machine. Read each value tagged To verify on its source, or replace it, before sharing this page.`; }
+if (toVerify) { $('banner').hidden = false; $('banner').textContent = `${toVerify} values still to verify: read each value tagged To verify on its source before sharing this page.`; }
 
-// ---------- Renderer, camera and the shared uniforms ----------
+// ---------- Themes (exact MinimaK 4-theme parity) ----------
+const THEMES = {
+  lab:       { name: 'Colour',    paper: '#12161d', cut: '#1d2430', ink: '#10131b', lit: '#00a8a8', flat: 0, ghost: 0.012, inkAlpha: 0.48, lineFar: 0.45, light: [-0.42, 0.58, 0.7] },
+  greyscale: { name: 'Greyscale', paper: '#ffffff', cut: '#dcdcda', ink: '#0e0e0e', lit: '#ff7a1a', flat: 0, ghost: 0.10,  inkAlpha: 0.90, lineFar: 0.72, light: [-0.55, 0.6, 0.6] },
+  blueprint: { name: 'Blueprint', paper: '#1d4f8c', cut: '#2b5f9e', ink: '#eef4ff', lit: '#ff5a4a', flat: 1, ghost: 0.14,  inkAlpha: 0.90, lineFar: 0.55, light: [-0.42, 0.58, 0.7] },
+  dark:      { name: 'Hologram',  paper: '#02060c', cut: '#040a14', ink: '#c8d6fa', lit: '#ff7a1a', flat: 0, ghost: 0.14,  inkAlpha: 0.88, lineFar: 0.46, light: [-0.42, 0.58, 0.7] },
+};
+const SHIPPED = document.documentElement.dataset.themes.split(/\s+/).filter((n) => THEMES[n]);
+$('theme').replaceChildren(...SHIPPED.map((n) => { const o = el('option', '', THEMES[n].name); o.value = n; return o; }));
+$('themeWrap').hidden = true;
+const TONES = {
+  coil: '#cc6637', planar: '#ce8047', copper: '#cc6637',
+  steel: '#d6d9df', steel2: '#939eaf', bolt: '#7a8ea3',
+  carbon: '#4e5d6e', glass: '#5396af', plasma: '#ee408a',
+};
+const HOLO_COLOR = new THREE.Color('#3880d2');
+const HOLO_SILVER = new THREE.Color('#b0bde2');
+const SILVER_TONES = new Set(['steel', 'steel2', 'bolt']);
+let activeTheme = document.documentElement.dataset.theme in THEMES ? document.documentElement.dataset.theme : 'lab';
+let holo = activeTheme === 'dark', greyscale = activeTheme === 'greyscale', blueprint = activeTheme === 'blueprint';
+
+function toneColorFor(tone, theme) {
+  const c = new THREE.Color(TONES[tone] || '#cccccc');
+  if (theme === 'greyscale') {
+    if (tone === 'plasma') return c;
+    const lum = tone === 'carbon' ? 0.52 : tone === 'bolt' ? 0.72 : tone === 'steel2' ? 0.88 : tone === 'coil' ? 0.90 : tone === 'planar' ? 0.94 : 1.0;
+    return c.setRGB(lum, lum, lum);
+  }
+  if (theme === 'blueprint') {
+    if (tone === 'plasma') return c;
+    const p = new THREE.Color(THEMES.blueprint.paper);
+    const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    return p.multiplyScalar(1.02 + 0.10 * l);
+  }
+  if (theme === 'dark') {
+    if (tone === 'plasma') return c;
+    const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    const h = HOLO_COLOR.clone().multiplyScalar(0.55 + 0.45 * l);
+    return SILVER_TONES.has(tone) ? h.lerp(HOLO_SILVER, 0.45) : h;
+  }
+  return c;
+}
+
+// ---------- Renderer, camera and uniforms ----------
 const stage = $('stage'), canvas = $('canvas');
 let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true }); }
 catch { $('fallback').hidden = false; canvas.hidden = true; }
 const scene = new THREE.Scene();
-const DIST = 200;
+const DIST = 200; // metres (W7-X spans ~16 m)
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2 * DIST);
 camera.up.set(0, 0, 1);
 const U = {
-  uLight: { value: new V3(-0.42, 0.58, 0.7).normalize() }, // in view space: the light turns with the view
-  uPaper: { value: new THREE.Color() }, uInk: { value: new THREE.Color() }, uLitC: { value: new THREE.Color() },
-  uFlat: { value: 0 }, uFocus: { value: 0 }, uGhost: { value: 0.13 }, uDpr: { value: 1 },
+  uLight: { value: new V3(-0.42, 0.58, 0.7).normalize() },
+  uFloor: { value: new THREE.Vector4() },
+  uPaper: { value: new THREE.Color() },
+  uCut: { value: new THREE.Color() },
+  uInk: { value: new THREE.Color() },
+  uLitC: { value: new THREE.Color() },
+  uFlat: { value: 0 },
+  uFocus: { value: 0 },
+  uGhost: { value: 0.012 },
+  uDpr: { value: 1 },
+  uTime: { value: 0 },
+  uBlue: { value: 0 },
+  uGrey: { value: 0 },
+  uHolo: { value: 0 },
 };
-const THEMES = {
-  // `lit` is the selection colour: chosen against the machine's own colours (teal is free next to copper and steel).
-  drawing: { name: 'Drawing', paper: '#f3f1ea', ink: '#1d1d1b', lit: '#008080', flat: 0, ghost: 0.13 },
-  // Blueprint: parts the paper's own blue, nearly flat, white lines; the selection a red pencil.
-  blueprint: { name: 'Blueprint', paper: '#1d4f8c', ink: '#eef4ff', lit: '#ff5a4a', flat: 1, ghost: 0.16 },
-};
-const SHIPPED = document.documentElement.dataset.themes.split(/\s+/).filter((n) => THEMES[n]);
-$('theme').replaceChildren(...SHIPPED.map((n) => { const o = el('option', '', THEMES[n].name); o.value = n; return o; }));
-$('themeWrap').hidden = SHIPPED.length < 2; // one theme: no choice to offer
-const TONES = { steel: '#d9dad5', steel2: '#c6c8c3', bolt: '#abada8', copper: '#d79e72', coil: '#c58b5f', planar: '#b59a7a', carbon: '#6b6c6a', glass: '#7e95a3', plasma: '#c75b7a' };
 
-// ---------- Materials: colour, ink (normals + lit state + id), ghost, glass ----------
+// ---------- Shaders (metre-scale calibrated) ----------
 const VERT = /* glsl */`
+  varying vec3 machinePosition;
   varying vec3 vN;
   void main() {
     vec4 p = vec4(position, 1.0);
@@ -283,76 +408,187 @@ const VERT = /* glsl */`
       p = instanceMatrix * p;
       n = mat3(instanceMatrix) * n;
     #endif
+    machinePosition = (modelMatrix * p).xyz;
     vN = normalize(normalMatrix * n);
     gl_Position = projectionMatrix * modelViewMatrix * p;
   }`;
+
 const FRAG_COLOR = /* glsl */`
-  uniform vec3 uColor, uLight, uPaper, uInk, uLitC;
-  uniform float uLit, uFlat, uFocus, uDpr;
+  varying vec3 machinePosition;
+  uniform vec3 uColor, uLight, uPaper, uCut, uInk, uLitC;
+  uniform float uLit, uFlat, uFocus, uDpr, uBlue;
   varying vec3 vN;
+  float lamp(float t, float o, float w) { return 1.0 - smoothstep(0.28 * w, w, abs(t - o)); }
+  vec3 studio(vec3 r, vec3 light, float s) {
+    vec3 floorC = vec3(0.03, 0.035, 0.045);
+    vec3 midC = vec3(0.11, 0.13, 0.16);
+    vec3 skyC = vec3(0.46, 0.50, 0.56);
+    vec3 L = mix(mix(floorC, midC, smoothstep(-0.85, -0.04, r.y)), skyC, smoothstep(0.16 - 0.20 * s, 0.74 + 0.16 * s, r.y));
+    float band = (1.0 - smoothstep(0.02, 0.16 + s, abs(r.y - 0.01))) * mix(1.0, 0.26, smoothstep(0.25, 0.90, r.z));
+    L = mix(L, vec3(0.02, 0.022, 0.028), band);
+    L += vec3(0.28, 0.14, 0.07) * (1.0 - smoothstep(0.12, 0.55, abs(r.y - 0.04))) * smoothstep(0.32, 0.95, abs(r.x));
+    L += vec3(0.22, 0.25, 0.30) * smoothstep(0.48, 1.0, r.z);
+    L += vec3(1.05, 1.12, 1.24) * smoothstep(0.68, 0.96, -r.z) * 0.65;
+    float w = 0.03 + 0.48 * s;
+    L += vec3(1.95, 1.90, 1.82) * lamp(r.y, 0.52, w) * 0.95;
+    L += vec3(2.35, 2.38, 2.45) * lamp(r.y, 0.80, w) * 0.85;
+    float sideMask = (1.0 - smoothstep(0.46, 0.84, abs(r.y))) * (1.0 - smoothstep(0.18, 0.62, r.z));
+    L += vec3(1.15, 1.24, 1.38) * sideMask * lamp(r.x, -0.78, w);
+    L += vec3(0.95, 0.97, 1.02) * sideMask * lamp(r.x, 0.74, w) * 0.92;
+    L += vec3(2.15, 2.04, 1.88) * smoothstep(0.90 - 0.32 * s, 0.994 - 0.025 * s, dot(r, light));
+    return L;
+  }
+  vec3 metal(vec3 tint, vec3 n, vec3 light, float rough, float gain) {
+    vec2 p = (viewMatrix * vec4(machinePosition, 1.0)).xy;
+    vec3 r = reflect(-normalize(vec3(-p, 108.)), n);
+    float brushed = sin(machinePosition.x * 0.38 + machinePosition.y * 0.38 + machinePosition.z * 0.26) * 0.032 + sin(machinePosition.z * 1.4 + machinePosition.x * 0.5) * 0.016;
+    float grain = 1.0 + brushed * (1.0 - rough * 0.6);
+    vec3 L = studio(r, light, 0.025 + 0.34 * rough) * gain * grain;
+    float ndv = clamp(abs(n.z), 0.0, 1.0);
+    vec3 F = tint + (mix(tint, vec3(1.0), 0.52) - tint) * pow(1.0 - ndv, 4.5);
+    return F * L;
+  }
   void main() {
-    // Solids are closed and wound outward, so a back face on screen is a cut surface: hatch it, as a drawing does.
     if (!gl_FrontFacing) {
       float h = step(mod(gl_FragCoord.x - gl_FragCoord.y, 6.0 * uDpr), uDpr);
-      gl_FragColor = vec4(mix(uPaper, uInk, 0.12 + 0.4 * h), 1.0);
+      gl_FragColor = vec4(mix(uCut, uInk, 0.14 + 0.38 * h), 1.0);
       return;
     }
     vec3 n = normalize(vN);
     float w = smoothstep(-0.4, 1.0, dot(n, uLight));
-    vec3 c = mix(uColor, uPaper * 1.1, uFlat) * mix(mix(0.66, 1.05, w), 0.95 + 0.08 * w, uFlat);
-    c = mix(c, uPaper, uFocus * (1.0 - step(0.4, uLit)));      // while something is selected, the rest steps back
-    if (uLit > 0.2) {                                          // the highlight: a thin layer of coloured glass
+    vec3 c;
+    if (uBlue > 0.5) {
+      c = uColor * (0.94 + 0.08 * w);
+      #ifdef PLASMA
+        float k = abs(n.z);
+        c = mix(vec3(0.24, 0.45, 0.80), vec3(0.95, 0.36, 0.66), pow(k, 0.8) * 0.72);
+        c += vec3(0.18, 0.28, 0.42) * pow(k, 3.0);
+      #endif
+    } else {
+      float sky = 0.5 + 0.5 * n.y;
+      float spec = pow(max(0.0, dot(n, normalize(vec3(-0.32, 0.56, 0.77)))), 22.0) + 0.38 * pow(max(0.0, dot(n, normalize(vec3(0.8, 0.3, 0.5)))), 16.0);
+      float streak = pow(1.0 - abs(n.y - 0.28) * 0.65, 14.0);
+      c = uColor * (0.31 + 0.31 * sky + 0.49 * w) + vec3(0.34, 0.36, 0.38) * spec + 0.13 * streak + 0.18 * pow(1.0 - abs(n.z), 3.0);
+      c = mix(c, metal(uColor, n, uLight, 0.24, 1.15), 0.74);
+      #ifdef PLASMA
+        float k = abs(n.z);
+        c = mix(vec3(0.35, 0.03, 0.43), vec3(1.0, 0.14, 0.55), pow(k, 0.85));
+        c = mix(c, vec3(1.0, 0.94, 1.0), pow(k, 5.0));
+        float angle = atan(machinePosition.y, machinePosition.x);
+        float z = machinePosition.z * 10.0 + 2.7 * sin(angle * 5.0 + machinePosition.z * 0.8);
+        float filament = 0.6 * sin(z * 2.7) + 0.4 * sin(z * 4.4 + 0.55 * sin(z * 0.81 + angle * 5.0));
+        float fade = 1.0 - smoothstep(0.65, 1.4, fwidth(z));
+        c += fade * (vec3(0.11, 0.18, 0.19) * pow(max(0.0, filament), 2.0) + 0.05 * filament);
+        c += 0.07 * vec3(0.7, 0.5, 1.0) * sin(z * 0.42 + angle * 5.0);
+      #endif
+    }
+    c = mix(c, uPaper, uFocus * (1.0 - step(0.4, uLit)));
+    if (uLit > 0.2) {
       float kept = step(0.4, uLit);
-      c = mix(c, uLitC, mix(0.28, 0.45, kept));
-      c += mix(uLitC, vec3(1.0), 0.4) * 0.25 * pow(1.0 - abs(n.z), 2.0);
+      c = mix(c, uLitC, mix(0.28, 0.48, kept));
+      c += mix(uLitC, vec3(1.0), 0.4) * 0.24 * pow(1.0 - abs(n.z), 2.0);
     }
     gl_FragColor = vec4(c, 1.0);
   }`;
+
+const FRAG_GREY = /* glsl */`
+  varying vec3 machinePosition;
+  uniform vec3 uColor, uLight, uPaper, uCut, uInk, uLitC;
+  uniform float uLit, uFocus, uDpr;
+  varying vec3 vN;
+  void main() {
+    if (!gl_FrontFacing) {
+      float h = step(mod(gl_FragCoord.x - gl_FragCoord.y, 6.0 * uDpr), uDpr);
+      gl_FragColor = vec4(mix(uCut, uInk, 0.12 + 0.34 * h), 1.0);
+      return;
+    }
+    vec3 n = normalize(vN);
+    float d = dot(n, uLight);
+    float band = (d > 0.62 ? 1.0 : d > 0.25 ? 0.90 : d > -0.10 ? 0.78 : d > -0.45 ? 0.64 : 0.50);
+    vec3 c = uColor * band;
+    #ifdef PLASMA
+      float k = abs(n.z);
+      c = mix(vec3(0.46, 0.06, 0.52), vec3(1.0, 0.20, 0.58), pow(k, 0.85));
+      c = mix(c, vec3(1.0, 0.94, 1.0), pow(k, 4.5));
+    #endif
+    c = mix(c, vec3(0.96), uFocus * (1.0 - step(0.4, uLit)) * 0.45);
+    if (uLit > 0.2) {
+      float kept = step(0.4, uLit);
+      c = mix(c, uLitC, mix(0.28, 0.52, kept));
+      c += mix(uLitC, vec3(1.0), 0.3) * 0.16 * pow(1.0 - abs(n.z), 2.0);
+    }
+    gl_FragColor = vec4(c, 1.0);
+  }`;
+
+const FRAG_HOLO = /* glsl */`
+  varying vec3 machinePosition;
+  uniform vec3 uColor, uLight, uLitC;
+  uniform float uLit, uTime;
+  varying vec3 vN;
+  void main() {
+    vec3 n = normalize(vN);
+    float rim = pow(max(1.0 - abs(n.z), 0.0), 2.4);
+    float w = smoothstep(-0.4, 1.0, abs(dot(n, uLight)));
+    float scan = pow(fract(machinePosition.z * 3.8 - uTime * 0.35), 3.0);
+    vec3 c = uColor * (0.042 + 0.025 * w + 0.14 * rim) * (0.84 + 0.16 * scan);
+    #ifdef PLASMA
+      float k = abs(n.z);
+      float angle = atan(machinePosition.y, machinePosition.x);
+      float helical = 0.5 + 0.5 * sin(machinePosition.z * 8.0 + angle * 5.0);
+      c = mix(vec3(0.30, 0.04, 0.42), vec3(0.95, 0.18, 0.62), pow(k, 0.75)) * (0.28 + 0.32 * rim + 0.20 * helical);
+    #endif
+    float kept = step(0.4, uLit);
+    if (uLit > 0.2) c = c * mix(1.0, 1.15, kept) * mix(vec3(1.0), uLitC, mix(0.42, 0.58, kept)) + uLitC * (0.03 + 0.08 * rim);
+    gl_FragColor = vec4(c, 1.0);
+  }`;
+
 const FRAG_GLASS = /* glsl */`
   uniform vec3 uColor, uLitC;
-  uniform float uLit;
+  uniform float uLit, uHolo, uBlue;
   varying vec3 vN;
   void main() {
     float rim = pow(1.0 - abs(normalize(vN).z), 2.0), lit = step(0.2, uLit);
-    gl_FragColor = vec4(mix(uColor, uLitC, 0.5 * lit), 0.2 + 0.3 * rim + 0.25 * lit);
+    vec3 base = uHolo > 0.5 ? vec3(0.35, 0.68, 0.96) : uBlue > 0.5 ? vec3(0.75, 0.88, 1.0) : uColor;
+    gl_FragColor = vec4(mix(base, uLitC, 0.5 * lit), 0.20 + 0.30 * rim + 0.25 * lit);
   }`;
-const FRAG_PLASMA = /* glsl */`
-  uniform vec3 uColor, uLitC;
-  uniform float uLit;
-  varying vec3 vN;
-  void main() {
-    float rim = pow(1.0 - abs(normalize(vN).z), 1.8), lit = step(0.2, uLit);
-    gl_FragColor = vec4(mix(uColor, uLitC, 0.45 * lit), 0.34 + 0.32 * rim + 0.2 * lit);
-  }`;
+
 const FRAG_INK = /* glsl */`
   uniform float uId, uLitS;
   varying vec3 vN;
   void main() {
-    if (!gl_FrontFacing) { gl_FragColor = vec4(0.5, 0.5, uLitS, uId); return; } // a cut face faces the viewer
-    gl_FragColor = vec4(normalize(vN).xy * 0.5 + 0.5, uLitS, uId);
+    gl_FragColor = vec4(normalize(vN).xy * 0.5 + 0.5, (floor(uLitS * 20.0 + 0.5) * 16.0 + floor(uId / 256.0)) / 255.0, mod(uId, 256.0) / 255.0);
   }`;
+
 const FRAG_GHOST = /* glsl */`
   uniform vec3 uInk;
-  uniform float uGhost;
+  uniform float uGhost, uGrey, uBlue;
   varying vec3 vN;
-  void main() { float rim = pow(1.0 - abs(normalize(vN).z), 1.5); gl_FragColor = vec4(uInk, uGhost * (0.35 + 0.65 * rim)); }`;
+  void main() {
+    float rim = pow(1.0 - abs(normalize(vN).z), 1.5);
+    vec3 col = uGrey > 0.5 ? vec3(0.18, 0.20, 0.24) : uBlue > 0.5 ? vec3(0.78, 0.88, 1.0) : vec3(0.58, 0.68, 0.82);
+    gl_FragColor = vec4(col, uGhost * (0.35 + 0.65 * rim));
+  }`;
+
 const colorMats = new Map();
 function colorMat(tone) {
   if (colorMats.has(tone)) return colorMats.get(tone);
   const glass = tone === 'glass';
-  const plasma = tone === 'plasma';
-  const seeThru = glass || plasma;
   const m = new THREE.ShaderMaterial({
-    uniforms: { ...U, uColor: { value: new THREE.Color(TONES[tone] || '#cccccc') }, uLit: { value: 0 } },
-    vertexShader: VERT, fragmentShader: plasma ? FRAG_PLASMA : glass ? FRAG_GLASS : FRAG_COLOR,
-    side: seeThru ? THREE.FrontSide : THREE.DoubleSide, transparent: seeThru, depthWrite: !seeThru,
+    defines: tone === 'plasma' ? { PLASMA: 1 } : {},
+    uniforms: { ...U, uColor: { value: toneColorFor(tone, activeTheme) }, uLit: { value: 0 } },
+    vertexShader: VERT,
+    fragmentShader: glass ? FRAG_GLASS : holo ? FRAG_HOLO : greyscale ? FRAG_GREY : FRAG_COLOR,
+    side: glass ? THREE.FrontSide : THREE.DoubleSide,
+    transparent: glass || holo,
+    depthWrite: !glass && !holo,
+    blending: holo && !glass ? THREE.AdditiveBlending : THREE.NormalBlending,
   });
+  m.userData.tone = tone;
   colorMats.set(tone, m);
   return m;
 }
 const INK = new THREE.ShaderMaterial({ uniforms: { uId: { value: 0 }, uLitS: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG_INK, side: THREE.DoubleSide });
-const GHOST = new THREE.ShaderMaterial({ uniforms: { uInk: U.uInk, uGhost: U.uGhost }, vertexShader: VERT, fragmentShader: FRAG_GHOST, transparent: true, depthWrite: false });
-// Shared materials take each mesh's own state just before it draws.
+const GHOST = new THREE.ShaderMaterial({ uniforms: { uInk: U.uInk, uGhost: U.uGhost, uGrey: U.uGrey, uBlue: U.uBlue }, vertexShader: VERT, fragmentShader: FRAG_GHOST, transparent: true, depthWrite: false });
 function perMesh(r, s, c, g, material) {
   const u = material.uniforms;
   if (material === INK) { u.uId.value = this.userData.inkId; u.uLitS.value = this.userData.lit; }
@@ -360,14 +596,11 @@ function perMesh(r, s, c, g, material) {
   material.uniformsNeedUpdate = true;
 }
 const solids = [];
-const FINE = new Set(['bolt']); // fasteners only clutter the ghost
-let nextId = 0;
+const FINE = new Set(['bolt']);
 function register(mesh, tone, o) {
-  // 254 ids wrap: neighbours rarely share one at this size. A machine with thousands of meshes needs wider ids.
-  Object.assign(mesh.userData, { part: o.part, tone, lit: 0, colorMat: mesh.material, inkId: (((nextId++ * 97) % 254) + 1) / 255 });
+  Object.assign(mesh.userData, { part: o.part, tone, lit: 0, colorMat: mesh.material, inkId: solids.length + 1 });
   mesh.onBeforeRender = perMesh;
   if (tone === 'glass') mesh.renderOrder = 10;
-  else if (tone === 'plasma') mesh.renderOrder = 9;
   solids.push(mesh);
 }
 function paint(geometry, tone, o) { const m = new THREE.Mesh(geometry, colorMat(tone)); register(m, tone, o); return m; }
@@ -380,7 +613,7 @@ paint.instanced = (geometry, tone, matrices, o) => {
   return m;
 };
 
-// ---------- Build the machine and index its pieces and sub-parts ----------
+// ---------- Build machine ----------
 const dev = window.MachineGeometry.build(THREE, paint);
 scene.add(dev.root);
 dev.root.updateMatrixWorld(true);
@@ -404,58 +637,166 @@ for (const pc of pieces) {
     pc.userData.restBox.union(m.userData.restBox);
     subNames.add(`${part}|${m.userData.sub}`);
   });
-  if (!pc.userData.label) console.warn(`A piece of ${part} has no label: name pieces by where they sit.`);
+  if (!pc.userData.label) console.warn(`A piece of ${part} has no label.`);
 }
 for (const p of DOCS.PARTS) if (!piecesOf.has(p.id)) console.error(`Part ${p.id} is documented but not drawn`);
 for (const part of piecesOf.keys()) if (!partById.has(part)) console.error(`Part ${part} is drawn but not documented`);
 checkData(subNames);
 const machineBox = pieces.reduce((b, pc) => b.union(pc.userData.restBox), new THREE.Box3());
-const fit = { half: machineBox.getBoundingSphere(new THREE.Sphere()).radius * 1.1 }; // zoom 1 shows about this half-height
+const fit = { half: machineBox.getBoundingSphere(new THREE.Sphere()).radius * 1.1 };
 const comesApart = (part) => (piecesOf.get(part) || []).some((pc) => { let any = false; pc.traverse((m) => { if (m.isMesh && m.userData.ex.lengthSq() > 1e-9) any = true; }); return any; });
 const subsOf = (part) => { const out = new Map(); for (const pc of piecesOf.get(part) || []) { const seen = new Set(); pc.traverse((m) => { if (m.isMesh && !seen.has(m.userData.sub)) { seen.add(m.userData.sub); out.set(m.userData.sub, (out.get(m.userData.sub) || 0) + 1); } }); } return out; };
 
-// ---------- Render targets and the post pass: colour + ink edges + selection line ----------
+// ---------- Render targets & post pass ----------
 const rtInk = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1) });
+rtInk.texture.minFilter = rtInk.texture.magFilter = THREE.NearestFilter;
 const rtColor = new THREE.WebGLRenderTarget(1, 1);
 const post = new THREE.ShaderMaterial({
-  uniforms: { tColor: { value: rtColor.texture }, tInk: { value: rtInk.texture }, tDepth: { value: rtInk.depthTexture }, uTexel: { value: new THREE.Vector2(1, 1) },
-    uRange: { value: camera.far - camera.near }, uInk: U.uInk, uLitC: U.uLitC, uDetail: { value: 1 }, uDpr: U.uDpr, uDepthT: { value: 0.4 } },
+  uniforms: {
+    tColor: { value: rtColor.texture }, tInk: { value: rtInk.texture }, tDepth: { value: rtInk.depthTexture },
+    uFloor: U.uFloor, uTexel: { value: new THREE.Vector2(1, 1) }, uRange: { value: camera.far - camera.near },
+    uPaper: U.uPaper, uInk: U.uInk, uLitC: U.uLitC, uDetail: { value: 1 }, uDpr: U.uDpr, uDepthT: { value: 0.04 },
+    uInkAlpha: { value: 0.48 }, uBlue: U.uBlue, uGrey: U.uGrey, uHolo: U.uHolo,
+  },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: /* glsl */`
     uniform sampler2D tColor, tInk, tDepth;
     uniform vec2 uTexel;
-    uniform float uRange, uDetail, uDpr, uDepthT;
-    uniform vec3 uInk, uLitC;
+    uniform float uRange, uDetail, uDpr, uDepthT, uInkAlpha, uBlue, uGrey, uHolo;
+    uniform vec3 uPaper, uInk, uLitC;
+    uniform vec4 uFloor;
     varying vec2 vUv;
-    float dep(vec2 uv) { return texture2D(tDepth, uv).x * uRange; } // orthographic: depth is linear, in m
+    vec4 inkAt(vec2 uv) { vec4 v = texture2D(tInk, uv); v.b = floor(v.b * 255.0 / 16.0 + 0.01) / 20.0; return v; }
+    float dep(vec2 uv) { return texture2D(tDepth, uv).x * uRange; }
     vec3 nrm(vec4 t) { vec2 xy = t.xy * 2.0 - 1.0; return vec3(xy, sqrt(max(0.0, 1.0 - dot(xy, xy)))); }
+    vec3 holoTone(vec3 x) {
+      float m = max(max(x.r, x.g), x.b);
+      x *= m > 1e-4 ? log(1.0 + 0.45 * m) / (0.45 * m) : 1.0;
+      return 1.0 - exp(-x * vec3(1.05, 1.24, 1.48));
+    }
+    float scatter(vec2 p) {
+      vec3 a = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+      a += dot(a, a.yzx + 33.33);
+      return fract((a.x + a.y) * a.z);
+    }
+    float starsAt(vec2 px) {
+      vec2 cell = px / 27.0;
+      float star = scatter(floor(cell));
+      float dist = length(fract(cell) - vec2(fract(star * 38.0), fract(star * 75.0))) * 27.0;
+      return smoothstep(0.43, 1.0, star) * exp(-dist * dist * 1.6);
+    }
+    vec3 backgroundAt(vec2 px) {
+      vec2 size = 1.0 / (uTexel * uDpr);
+      vec2 uv = px / size;
+      vec2 p = (px - size * 0.5) / min(size.x, size.y);
+      float grain = scatter(floor(px)) - 0.5;
+      if (uBlue > 0.5) {
+        vec2 g = abs(fract(px / 48.0 - 0.5) - 0.5) / max(fwidth(px / 48.0), vec2(0.001));
+        float grid = 1.0 - smoothstep(0.0, 1.2, min(g.x, g.y));
+        return uPaper + vec3(0.055, 0.075, 0.10) * grid + grain * 0.012;
+      }
+      if (uGrey > 0.5) {
+        vec3 c = mix(vec3(0.92, 0.92, 0.91), vec3(0.99, 0.99, 0.985), smoothstep(0.0, 0.85, uv.y));
+        if (uFloor.w > 0.0) {
+          vec2 off = (px - uFloor.xy) / uFloor.z; off.y /= uFloor.w;
+          float d = length(off);
+          c -= 0.06 * exp(-d * d * 2.2);
+          float ring = 1.0 - smoothstep(0.0, 0.006, abs(d - 0.90));
+          c -= 0.10 * ring;
+        }
+        return c + grain * 0.008;
+      }
+      if (uHolo > 0.5) {
+        vec3 c = mix(vec3(0.006, 0.016, 0.032), vec3(0.015, 0.042, 0.082), smoothstep(0.0, 1.0, uv.y));
+        c += vec3(0.03, 0.09, 0.18) * exp(-2.8 * (uv.x - 0.5) * (uv.x - 0.5) - 4.0 * p.y * p.y);
+        c += vec3(0.38, 0.65, 0.95) * starsAt(px) * 0.10;
+        if (uFloor.w > 0.0) {
+          vec2 off = (px - uFloor.xy) / uFloor.z; off.y /= uFloor.w;
+          float d = length(off), t = atan(off.y, off.x);
+          float r1 = 1.0 - smoothstep(0.0, 0.006, abs(d - 0.90));
+          float r2 = 1.0 - smoothstep(0.0, 0.005, abs(d - 0.60));
+          float tick = smoothstep(0.22, 0.27, fract(t * 36.0)) * step(0.91, d) * step(d, 0.96);
+          c += vec3(0.18, 0.55, 0.78) * (0.42 * r1 + 0.20 * r2 + 0.28 * tick);
+        }
+        return c + grain * 0.010;
+      }
+      // Colour: MinimaK darkroom studio cyclorama + subtle aurora veil + copper floor ring
+      vec3 c = mix(vec3(0.035, 0.043, 0.059), vec3(0.071, 0.086, 0.114), uv.y);
+      float x = uv.x - 0.5;
+      float y = uv.y - 0.49 - x * 0.28 + 0.093 * sin(x * 8.0);
+      float spread = 0.14 + 0.21 * abs(x);
+      float arc = y / spread;
+      c += vec3(0.11, 0.13, 0.16) * exp(-2.8 * x * x - 4.2 * p.y * p.y);
+      c += vec3(0.08, 0.09, 0.11) * exp(-18.0 * x * x - 8.5 * (p.y + 0.06) * (p.y + 0.06));
+      vec3 gas = mix(vec3(0.14, 0.55, 0.55), vec3(0.24, 0.34, 0.52), smoothstep(-0.4, 0.13, x));
+      gas = mix(gas, vec3(0.48, 0.27, 0.45), smoothstep(0.06, 0.47, x));
+      float dome = exp(-3.0 * x * x - 4.6 * p.y * p.y);
+      float band = exp(-arc * arc * 0.69);
+      c += gas * (0.085 * dome + 0.055 * band);
+      c += vec3(0.69, 0.90, 1.0) * starsAt(px) * 0.08;
+      c = mix(c, vec3(0.035, 0.043, 0.059) + gas * 0.022, 1.0 - smoothstep(0.0, 0.36, uv.y));
+      float z = max(0.06, 0.54 - uv.y);
+      vec2 floorUV = vec2(p.x, 0.28) * 4.0 / z;
+      vec2 dx = abs(fract(floorUV - 0.5) - 0.5) / max(fwidth(floorUV), vec2(0.001));
+      float grid = 1.0 - smoothstep(0.0, 1.0, min(dx.x, dx.y));
+      c += vec3(0.71, 0.77, 0.85) * grid * smoothstep(0.13, 0.36, z) * 0.035;
+      if (uFloor.w > 0.0) {
+        vec2 offset = (px - uFloor.xy) / uFloor.z;
+        offset.y /= uFloor.w;
+        float d = length(offset), t = atan(offset.y, offset.x);
+        float detail = 1.0 - smoothstep(0.0, 0.006, abs(d - 0.90));
+        float tick = smoothstep(0.22, 0.27, fract(t * 36.6056)) * step(0.91, d) * step(d, 0.96);
+        c *= 1.0 - 0.7 * exp(-d * d * 2.0);
+        c += vec3(0.11, 0.072, 0.036) * (0.85 * detail + 0.64 * tick);
+      }
+      return c + grain * 0.020;
+    }
     void main() {
-      vec4 c0 = texture2D(tInk, vUv);
+      vec4 c0 = inkAt(vUv);
       vec3 n0 = nrm(c0);
       float d0 = dep(vUv), lap = -4.0 * d0, ne = 0.0, ide = 0.0;
       for (int i = 0; i < 4; i++) {
-        vec2 o = (i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0)) * uTexel * uDpr;
-        vec4 t = texture2D(tInk, vUv + o);
+        vec2 o = (i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0)) * uTexel * uDpr * 0.60;
+        vec4 t = inkAt(vUv + o);
         lap += dep(vUv + o);
         if (c0.a > 0.0 && t.a > 0.0) ne = max(ne, 1.0 - dot(n0, nrm(t)));
         ide = max(ide, step(0.002, abs(t.a - c0.a)));
       }
       lap = abs(lap);
-      // Where depth jumps (an outline), the normal turns (a crease) or the mesh changes. Lines inside a part fade as
-      // the view zooms out (uDetail); outlines, and every line of a selected part, stay full.
+      // Metre-scale edge & SSAO calibration (10× smaller than cm)
       float eD = smoothstep(uDepthT, uDepthT * 3.0, lap), eN = smoothstep(0.2, 0.55, ne) * 0.72;
       float outline = max(eD, ide * 0.95) * smoothstep(0.12, 0.35, lap);
       float e = mix(outline, max(max(eD, eN), ide * 0.95), c0.b > 0.4 ? 1.0 : uDetail);
-      vec3 c = mix(texture2D(tColor, vUv).rgb, uInk, clamp(e, 0.0, 1.0) * 0.9);
-      // The selection's line: just inside a lit part's own silhouette, never on a part in front of it.
+      vec3 c;
+      if (c0.a == 0.0 && d0 > uRange - 0.1) {
+        c = backgroundAt(gl_FragCoord.xy / uDpr);
+        if (uHolo > 0.5) c += holoTone(texture2D(tColor, vUv).rgb);
+      } else if (uHolo > 0.5) {
+        vec3 base = holoTone(texture2D(tColor, vUv).rgb);
+        vec3 edgeC = c0.b > 0.35 ? uLitC : uInk;
+        c = base + edgeC * clamp(e, 0.0, 1.0) * 0.78;
+      } else {
+        c = mix(texture2D(tColor, vUv).rgb, uInk, clamp(e, 0.0, 1.0) * uInkAlpha);
+      }
+      if (d0 < uRange - 0.1 && uBlue < 0.5 && uHolo < 0.5) {
+        float occlusion = 0.0;
+        for (int i = 0; i < 12; i++) {
+          float a = float(i) * 2.39996;
+          vec2 offset = vec2(cos(a), sin(a)) * (2.5 + float(i) * 0.97);
+          float delta = d0 - dep(vUv + offset * uTexel * uDpr);
+          occlusion += smoothstep(0.04, 0.22, delta) * (1.0 - smoothstep(0.35, 2.5, delta));
+        }
+        c *= 1.0 - (uGrey > 0.5 ? 0.042 : 0.032) * occlusion;
+      }
       float behind = c0.b;
       for (int i = 0; i < 8; i++) {
         float a = float(i) * 0.785398;
         vec2 uv = vUv + vec2(cos(a), sin(a)) * uTexel * uDpr * 1.5;
-        if (dep(uv) > d0 + 0.02) behind = min(behind, texture2D(tInk, uv).b);
+        if (dep(uv) > d0 + 0.02) behind = min(behind, inkAt(uv).b);
       }
       float line = c0.b > 0.2 && behind < c0.b - 0.1 ? 1.0 : 0.0;
-      gl_FragColor = vec4(mix(c, mix(uLitC, uInk, c0.b > 0.4 ? 0.3 : 0.0), line * 0.9), 1.0);
+      vec3 selLine = uHolo > 0.5 || uBlue > 0.5 ? uLitC : mix(uLitC, uInk, c0.b > 0.4 ? 0.25 : 0.0);
+      gl_FragColor = vec4(mix(c, selLine, line * 0.92), 1.0);
     }`,
   depthTest: false, depthWrite: false,
 });
@@ -463,51 +804,109 @@ const postScene = new THREE.Scene(), postCam = new THREE.Camera();
 { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2)); const m = new THREE.Mesh(g, post); m.frustumCulled = false; postScene.add(m); }
 
 // ---------- State ----------
-const state = { explode: false, spread: 1, ep: 0, spreadNow: 1, select: null, selPiece: null, hover: null };
+const state = { plasma: true, cut: false, explode: false, spread: 1, ep: 0, spreadNow: 1, select: null, selPiece: null, hover: null };
 const iso = { part: null, focus: null, apart: false, apartSpread: 1, apartNow: 1, step: null, context: true, pins: [], hot: null, saved: null, history: [] };
-const keptBy = new Map(); // each part keeps its sheets for when you come back to it
+const keptBy = new Map();
 let dirty = true, hasDrawn = false, W = 1, H = 1, dpr = 1;
+let lastCalls = 0, lastTris = 0;
 
-// ---------- Turntable camera: azimuth about z, elevation, orthographic zoom, pan ----------
+// ---------- Camera (metres, z up) ----------
 const HOME = { az: -56, el: 28 };
-const ZMIN = 0.2, ZMAX = 60;
+const ZMIN = 0.2, ZMAX = 80;
 const view = { az: HOME.az, el: HOME.el, zoom: 1, target: new V3() };
 const goal = { az: HOME.az, el: HOME.el, zoom: 1, target: new V3() };
 const home = { zoom: 1 };
 let glide = null, touched = false, homed = false;
 function basis(az, el) {
   const a = az * DEG, e = el * DEG;
-  const dir = new V3(Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)); // target to camera
+  const dir = new V3(Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e));
   const right = new V3(-Math.sin(a), Math.cos(a), 0);
   return { dir, right, up: new V3().crossVectors(dir, right) };
 }
 const snapshot = (v) => ({ az: v.az, el: v.el, zoom: v.zoom, target: v.target.clone() });
 const setTo = (dst, src) => { dst.az = src.az; dst.el = src.el; dst.zoom = src.zoom; dst.target.copy(src.target); };
-// The room the bars leave: the inspect bar covers the top of the view while a part is inspected.
 const phone = matchMedia('(max-width: 660px)');
-const PEEK = 0.3; // the share of the view the bottom sheet covers when it peeks: keep equal to --peek in the CSS
-function insets() { const b = $('isobar'); return { l: 0, r: 0, t: b.hidden ? 0 : b.offsetTop + b.offsetHeight + 8, b: phone.matches ? Math.round(H * PEEK) + 8 : 0 }; }
-// Frame a world box in the free part of the view, keeping the current turn. Nothing is ever framed under a bar.
-function frameBox(box, pad = 1.25, ins = insets()) {
-  const { right, up } = basis(goal.az, goal.el), c = box.getCenter(new V3());
-  let hw = 0, hh = 0;
-  for (let i = 0; i < 8; i++) {
-    const p = new V3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c);
-    hw = Math.max(hw, Math.abs(p.dot(right))); hh = Math.max(hh, Math.abs(p.dot(up)));
-  }
-  const fw = Math.max(40, W - ins.l - ins.r), fh = Math.max(40, H - ins.t - ins.b);
-  const halfH = Math.max((hh * pad * H) / fh, (hw * pad * H) / fw, 0.3);
-  goal.zoom = clamp(fit.half / halfH, ZMIN, ZMAX);
-  const ppw = H / (2 * fit.half / goal.zoom), cx = (ins.l - ins.r) / 2, cy = (ins.t - ins.b) / 2;
-  goal.target.copy(c).addScaledVector(right, -cx / ppw).addScaledVector(up, cy / ppw);
+function insets() {
+  const bar = $('isobar'), top = bar.hidden ? $('rowExplore') : $('toolbar');
+  const stageBox = stage.getBoundingClientRect();
+  return {
+    l: 0, r: 0,
+    t: Math.max(0, top.getBoundingClientRect().bottom - stageBox.top) + 6,
+    b: bar.hidden ? Math.max(0, stageBox.bottom - $('navCluster').getBoundingClientRect().top) + 6 : 12,
+  };
 }
+function shownMesh(m) {
+  const pc = m.userData.piece, id = m.userData.part;
+  if (!iso.part && hiddenParts.has(id)) return false;
+  // Energy is off when Explode or Take apart is active (unless inspecting plasma itself).
+  if (id === 'plasma' && (!state.plasma || state.explode || iso.apart || iso.part) && iso.part !== 'plasma') return false;
+  if (!iso.part && state.cut && !state.explode && pc.userData.front && state.select !== id) return false;
+  return true;
+}
+function bounds(list, at = goal) {
+  const { right, up, dir } = basis(at.az, at.el), out = new THREE.Box3(), q = new V3(), v = new V3(), matrix = new THREE.Matrix4();
+  const point = (p) => out.expandByPoint(q.set(p.dot(right), p.dot(up), p.dot(dir)));
+  for (const pc of list) for (const m of pc.children) {
+    if (!shownMesh(m)) continue;
+    const o = pieceGoal(pc).addScaledVector(m.userData.ex, iso.apartSpread * subOff(pc, m.userData.sub));
+    matrix.copy(pc.parent.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(o.x, o.y, o.z));
+    if (m.isInstancedMesh) {
+      const b = m.boundingBox;
+      for (let j = 0; j < 8; j++) point(v.set(j & 1 ? b.min.x : b.max.x, j & 2 ? b.min.y : b.max.y, j & 4 ? b.min.z : b.max.z).applyMatrix4(matrix));
+    } else {
+      const p = m.geometry.attributes.position;
+      const step = Math.max(1, Math.floor(p.count / 1200));
+      for (let j = 0; j < p.count; j += step) point(v.fromBufferAttribute(p, j).applyMatrix4(matrix));
+    }
+  }
+  return out;
+}
+function frameParts(list, pad) {
+  const { right, up, dir } = basis(goal.az, goal.el), b = bounds(list), ins = insets();
+  const size = b.getSize(new V3()), c = b.getCenter(new V3());
+  if (b.isEmpty()) return;
+  goal.zoom = clamp(2 * fit.half / (pad * Math.max(size.x / Math.max(W - 4, 40), size.y / Math.max(H - ins.t - ins.b, 40)) * H), ZMIN, ZMAX);
+  const scale = H * goal.zoom / (2 * fit.half);
+  goal.target.copy(right).multiplyScalar(c.x).addScaledVector(up, c.y + (ins.t - ins.b) / (2 * scale)).addScaledVector(dir, c.z);
+}
+function projectedRect(id) {
+  const list = iso.focus?.userData.part === id ? [iso.focus] : piecesOf.get(id);
+  const b = bounds(list, view), r = canvas.getBoundingClientRect(), { right, up } = basis(view.az, view.el), s = ppwNow();
+  const x = r.left + W / 2 - view.target.dot(right) * s, y = r.top + H / 2 + view.target.dot(up) * s;
+  return b.isEmpty() ? { left: r.left + W / 2, right: r.left + W / 2, top: r.top + H / 2, bottom: r.top + H / 2 } : { left: x + b.min.x * s, right: x + b.max.x * s, top: y - b.max.y * s, bottom: y - b.min.y * s };
+}
+function axes() {
+  const { right, up } = basis(view.az, view.el);
+  $('triad').innerHTML = [['x', right.x, -up.x, '#ce402e', 'right', 'left'], ['y', right.y, -up.y, '#20866e', 'back', 'front'], ['z', right.z, -up.z, '#295fbc', 'top', 'bottom']].map(([l, x, y, c, pos, neg]) =>
+    `<g stroke="${c}"><circle data-view="${neg}" fill="none" cx="${-27 * x}" cy="${-27 * y}" r="4"/><path d="M0 0L${27 * x} ${27 * y}" stroke-width="2"/><g data-view="${pos}" transform="translate(${27 * x} ${27 * y})"><circle r="8" fill="${c}"/><text stroke="none" text-anchor="middle" fill="#fff" y="3">${l}</text></g></g>`).join('');
+  // Dynamic metre/cm scale bar (geometry is in metres)
+  const m = 65 / ppwNow(), unit = 10 ** Math.floor(Math.log10(m)), val = [1, 2, 5].filter((n) => n * unit <= m).pop() * unit;
+  $('scale2').firstElementChild.style.width = val * ppwNow() + 'px';
+  const lbl = val < 1 ? Math.round(val * 100) + ' cm' : Number(val.toPrecision(3)) + ' m';
+  $('scale2').lastElementChild.textContent = lbl;
+  if (blueprint) renderDraft(lbl);
+}
+function renderDraft(scaleLabel) {
+  const d = $('draft'), w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  const pad = 12, bw = Math.min(268, w - 36), bh = 54, bx = w - pad - bw, by = h - pad - bh;
+  d.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  d.innerHTML = `<rect x="${pad}" y="${pad}" width="${w - 2 * pad}" height="${h - 2 * pad}" fill="none" stroke="#eef4ff" stroke-opacity="0.58" stroke-width="1.4"/>`
+    + `<rect x="${pad + 4}" y="${pad + 4}" width="${w - 2 * pad - 8}" height="${h - 2 * pad - 8}" fill="none" stroke="#eef4ff" stroke-opacity="0.24" stroke-width="0.7"/>`
+    + `<g transform="translate(${bx},${by})" font-family="ui-sans-serif,system-ui,sans-serif" fill="#eef4ff">`
+    + `<rect width="${bw}" height="${bh}" fill="#123156cc" stroke="#eef4ff" stroke-opacity="0.65" stroke-width="1"/>`
+    + `<line x1="0" y1="27" x2="${bw}" y2="27" stroke="#eef4ff" stroke-opacity="0.35"/>`
+    + `<text class="dl-left" x="10" y="14" font-size="11" font-weight="700" letter-spacing="0.05em">WENDELSTEIN 7-X · OP2</text>`
+    + `<text class="dl-left" x="10" y="40" font-size="10" opacity="0.86">EIM/EJM · Scale ${scaleLabel}</text>`
+    + `<text class="dl-right" x="${bw - 10}" y="40" font-size="10" opacity="0.86">Reference only</text>`
+    + `</g>`;
+}
+
 function startGlide(dur, delay = 0) { glide = reduce.matches || !dur ? null : { at: now() + delay, dur, from: null }; if (!glide) setTo(view, goal); dirty = true; }
-// Any camera input takes over where the camera is: a glide never fights the user.
 function stopGlide() { if (glide) { setTo(goal, view); glide = null; } }
 function homeView(cut = false) {
   goal.az = HOME.az; goal.el = HOME.el;
-  // Home frames where the pieces are headed (exploded or not); the line fade keeps the assembled zoom as its yardstick.
-  frameBox(pieces.reduce((b, pc) => b.union(boxOfPiece(pc)), new THREE.Box3()), 1.12);
+  frameParts(pieces, 1.08);
   if (!state.explode) home.zoom = goal.zoom;
   if (cut) setTo(view, goal); else startGlide(0.8);
 }
@@ -518,14 +917,20 @@ function placeCamera() {
   camera.lookAt(view.target);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
-  // A line needs a depth step of about 2.5 pixels at this zoom (0.002 to 0.12 m): no lines across curved faces at
-  // home, small steps still drawn close up. Outlines (a 0.12 to 0.35 m jump and more) stay full at every zoom.
   post.uniforms.uDepthT.value = Math.min(0.12, Math.max(0.002, ((2 * halfH) / H) * 2.5));
 }
 const ppwNow = () => H / (2 * fit.half / view.zoom);
-function orbitBy(dx, dy) { stopGlide(); touched = true; goal.az -= dx * 0.4; goal.el = clamp(goal.el + dy * 0.3, -85, 85); }
+function turn(dx, dy) {
+  const prev = basis(goal.az, goal.el);
+  goal.az += dx; goal.el = clamp(goal.el + dy, -89.99, 89.99);
+  if (axis && !iso.part) {
+    const next = basis(goal.az, goal.el), p = goal.target.clone();
+    goal.target.copy(next.right).multiplyScalar(p.dot(prev.right)).addScaledVector(next.up, p.dot(prev.up)).addScaledVector(next.dir, p.dot(prev.dir));
+  }
+}
+function orbitBy(dx, dy) { stopGlide(); touched = true; turn(-dx * 0.4, dy * 0.3); }
 function panBy(dx, dy) { stopGlide(); touched = true; const { right, up } = basis(goal.az, goal.el), k = 1 / ppwNow(); goal.target.addScaledVector(right, -dx * k).addScaledVector(up, dy * k); }
-function zoomAt(f, cx = W / 2, cy = H / 2) { // zoom toward a point of the view, so what is under the pointer stays there
+function zoomAt(f, cx = W / 2, cy = H / 2) {
   stopGlide(); touched = true;
   const z0 = goal.zoom, z1 = clamp(z0 * f, ZMIN, ZMAX), { right, up } = basis(goal.az, goal.el);
   const k = (1 / (H / (2 * fit.half / z0))) - (1 / (H / (2 * fit.half / z1)));
@@ -533,7 +938,7 @@ function zoomAt(f, cx = W / 2, cy = H / 2) { // zoom toward a point of the view,
   goal.zoom = z1;
 }
 
-// ---------- Where things go: explode, inspect lift, take apart and its steps ----------
+// ---------- Explode / Take apart ----------
 const stepsOf = (part) => DOCS.ORDER[part]?.steps || [];
 const takenApart = (pc) => iso.apart && iso.part === pc.userData.part && iso.focus === pc;
 function subOff(pc, sub) {
@@ -549,7 +954,6 @@ function pieceGoal(pc) {
   if (iso.part === pc.userData.part) o.add(pc.userData.detach);
   return o;
 }
-// The box a piece is headed for, so the camera frames where things will be, not where they are mid-move.
 function boxOfPiece(pc, atRest = false) {
   const off = atRest ? new V3() : pieceGoal(pc), b = new THREE.Box3();
   pc.traverse((m) => {
@@ -561,7 +965,7 @@ function boxOfPiece(pc, atRest = false) {
 }
 const boxOfPart = (id) => (piecesOf.get(id) || []).reduce((b, pc) => b.union(boxOfPiece(pc)), new THREE.Box3());
 
-// ---------- Visibility, ghosts and the highlight ----------
+// ---------- Visibility, ghosts, highlight ----------
 function refreshPieces() {
   for (const pc of pieces) {
     const part = pc.userData.part;
@@ -585,28 +989,31 @@ function refreshLit() {
     else if (h && h.part === part) lit = 0.3;
     m.userData.lit = lit;
   }
-  U.uFocus.value = solids.some((m) => m.userData.lit > 0.4) ? (iso.part ? 0.25 : 0.45) : 0;
+  U.uFocus.value = solids.some((m) => m.userData.lit > 0.4) ? (iso.part ? 0.22 : 0.42) : 0;
   dirty = true; ov.dirty = true;
 }
 
-// ---------- Picking, forgiving a near miss: the smallest part within 12 px (24 px on touch) ----------
+// ---------- 12-bit GPU picking ----------
 const ray = new THREE.Raycaster();
-function rayAt(x, y, list) {
-  ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, -(y / H) * 2 + 1), camera);
-  const h = ray.intersectObjects(list, false)[0];
-  return h ? { mesh: h.object, inst: h.instanceId ?? null } : null;
-}
-function pickAt(x, y, exact = false) { // x, y in px from the view's top left
-  const list = solids.filter((m) => m.userData.piece.visible && !m.userData.piece.userData.ghost);
-  let best = rayAt(x, y, list);
-  const px = exact ? 0 : coarse ? 24 : best ? 0 : 12;
-  if (!px) return best;
-  const size = (m) => (m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere)).radius;
-  for (const f of [0.5, 1]) for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + f, hit = rayAt(x + Math.cos(a) * f * px, y + Math.sin(a) * f * px, list);
-    if (hit && (!best || size(hit.mesh) < size(best.mesh))) best = hit;
+let pickBuffer = null;
+function pixel(x, y) {
+  if (x < 0 || y < 0 || x >= W || y >= H || !renderer) return null;
+  if (!pickBuffer) {
+    pickBuffer = new Uint8Array(rtInk.width * rtInk.height * 4);
+    renderer.readRenderTargetPixels(rtInk, 0, 0, rtInk.width, rtInk.height, pickBuffer);
   }
-  return best;
+  const n = 4 * ((rtInk.height - 1 - Math.floor(y * dpr)) * rtInk.width + Math.floor(x * dpr));
+  return solids[pickBuffer[n + 3] + 256 * (pickBuffer[n + 2] & 15) - 1] || null;
+}
+function pickAt(x, y, exact = false) {
+  let mesh = pixel(x, y);
+  if (!mesh && !exact) for (let f = 3; !mesh && f <= (coarse ? 24 : 12); f += 3) for (let i = 0; i < 12 && !mesh; i++) mesh = pixel(x + Math.cos(i * 0.524) * f, y + Math.sin(i * 0.524) * f);
+  if (!mesh) return null;
+  if (!exact && mesh.isInstancedMesh) {
+    ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), camera);
+    return { mesh, inst: ray.intersectObject(mesh, false)[0]?.instanceId };
+  }
+  return { mesh, inst: null };
 }
 const nameOf = (hit) => {
   const m = hit.mesh, pc = m.userData.piece, part = partById.get(m.userData.part);
@@ -614,47 +1021,52 @@ const nameOf = (hit) => {
   return m.isInstancedMesh && hit.inst != null ? `${m.userData.sub}: ${hit.inst + 1} of ${m.count}` : m.userData.sub;
 };
 
-// ---------- Actions: every button, key, link, voice or hand command calls these and nothing else ----------
+// ---------- Actions ----------
 function select(id, pc = null) {
   if (id && !partById.has(id)) return;
+  if (id) { closeInstall(); hiddenParts.delete(id); fold('insp', false); }
+  if (id === 'plasma') { setPlasma(true); if (!state.cut || state.explode) setMode('cut', false); }
   state.select = id; state.selPiece = pc;
   refreshLit(); renderList(); renderRecord();
-  if (id) announce(`${partById.get(id).name} selected`);
+  if (id) { announce(partById.get(id).name + ' selected'); focusRecord(); }
 }
-function setExplode(on) {
+function setExplode(on, frame = true) {
   state.explode = !!on;
+  $('plasmaSwitch').hidden = on || !state.cut;
+  $('bExplode').querySelector('.lbl').textContent = on ? 'Assemble' : 'Explode';
+  $('bCut').setAttribute('aria-pressed', String(state.cut && !on));
   $('bExplode').setAttribute('aria-pressed', String(state.explode));
   $('spreadWrap').hidden = !state.explode;
   announce(state.explode ? 'Exploded' : 'Assembled');
-  // An explicit action may move the camera; once the user has turned the view, it stays where they put it.
-  if (iso.part) frameIsolated(0.6); else if (!touched && homed) homeView();
+  if (iso.part) frameIsolated(0.6); else if (frame && homed) { frameParts(pieces, 1.08); startGlide(0.8); }
   dirty = true;
 }
 function setSpread(v) {
   v = clamp(+v, 0.4, 2.5);
   if (iso.apart) { iso.apartSpread = v; $('sApart').value = v; frameIsolated(0.4); }
-  else { state.spread = v; $('sSpread').value = v; $('oSpread').textContent = `${v.toFixed(1)}×`; if (!touched && homed && !iso.part) homeView(); }
+  else { state.spread = v; $('sSpread').value = v; $('oSpread').textContent = `${v.toFixed(1)}×`; if (homed && !iso.part) { frameParts(pieces, 1.08); startGlide(0.5); } }
   dirty = true;
 }
 function frameIsolated(dur = 0, delay = 0) {
   if (!iso.part) return;
   const list = iso.focus ? [iso.focus] : piecesOf.get(iso.part);
-  const b = new THREE.Box3();
-  for (const pc of list) { b.union(boxOfPiece(pc)); b.union(boxOfPiece(pc, true)); } // keep where it rests in frame
-  frameBox(b, iso.focus ? 1.35 : 1.2);
+  frameParts(list, iso.focus ? 1.19 : 1.12);
   startGlide(dur, delay);
 }
-// Going in mirrors coming back: the rest turns to a ghost, then the part lifts out while the camera glides to it.
 function inspect(id, focus = null, o = {}) {
   if (!partById.has(id)) return;
+  closeInstall();
+  if (!piecesOf.get(id).includes(focus)) focus = null;
+  collapsePanel();
   const entering = !iso.part;
   if (entering) iso.saved = snapshot(goal);
   if (iso.part && iso.part !== id) { keptBy.set(iso.part, iso.pins); if (!o.back) iso.history = [...iso.history, { part: iso.part, focus: iso.focus }].slice(-20); }
-  if (iso.part !== id) { iso.apart = false; iso.step = null; iso.pins = [...(keptBy.get(id) || [])]; }
+  if (iso.part !== id) iso.pins = [...(keptBy.get(id) || [])];
+  if (iso.part !== id || !focus) { iso.apart = false; iso.step = null; }
   for (const pc of pieces) pc.userData.dHold = !reduce.matches && pc.userData.part === id && pc.userData.dp < 0.5 ? now() + 0.3 : 0;
+  hiddenParts.delete(id); fold('insp', false);
   iso.part = id; iso.focus = focus; iso.hot = null; state.select = id; state.hover = null;
-  if (entering) goal.el = clamp(goal.el, 14, 40);
-  refreshPieces(); refreshLit(); renderIsobar(); renderList(); renderRecord();
+  refreshPieces(); refreshLit(); renderIsobar(); renderList(); renderRecord(); focusRecord();
   frameIsolated(1.1, entering ? 0.3 : 0);
   const n = piecesOf.get(id).length;
   announce(`Inspecting ${focus ? focus.userData.label : partById.get(id).name}${!focus && n > 1 ? `, all ${n}` : ''}`);
@@ -662,11 +1074,16 @@ function inspect(id, focus = null, o = {}) {
 function endInspect() {
   if (!iso.part) return;
   keptBy.set(iso.part, iso.pins);
-  const was = iso.part;
+  const was = iso.part; state.selPiece = iso.focus;
   Object.assign(iso, { part: null, focus: null, apart: false, step: null, pins: [], hot: null, history: [] });
   state.select = was;
   refreshPieces(); refreshLit(); renderIsobar(); renderList(); renderRecord();
-  if (iso.saved) { setTo(goal, iso.saved); startGlide(1.2); }
+  if (iso.saved) {
+    const { az, el: e0 } = goal; setTo(goal, iso.saved);
+    if (az !== goal.az || e0 !== goal.el) { goal.az = az; goal.el = e0; frameParts(pieces, 1.08); }
+    startGlide(1.2);
+  }
+  focusRecord();
   announce('Back to the assembly');
 }
 function setFocus(pc) {
@@ -684,7 +1101,6 @@ function stepPiece(d) {
   const i = iso.focus ? list.indexOf(iso.focus) : d > 0 ? -1 : 0;
   setFocus(list[(i + d + list.length) % list.length]);
 }
-// A part with several pieces is taken apart one piece at a time, starting with the one nearest the viewer.
 function setApart(on) {
   if (!iso.part) return;
   if (on && !comesApart(iso.part)) { announce('Nothing on this part comes off: it is one piece, or welded'); return; }
@@ -698,6 +1114,9 @@ function setApart(on) {
   frameIsolated(0.8);
   announce(iso.apart ? 'Taken apart' : 'Put back together');
 }
+function setPlasma(on) { state.plasma = !!on; $('plasmaSwitch').setAttribute('aria-checked', String(state.plasma)); dirty = true; ov.dirty = true; }
+$('plasmaSwitch').onclick = () => { if (state.select === 'plasma') select(null); setPlasma(!state.plasma); };
+function setMode(mode, frame = true) { state.cut = mode === 'cut'; setExplode(mode === 'explode', frame); }
 function setStep(n) {
   const N = stepsOf(iso.part).length;
   if (!iso.apart || !N) return;
@@ -708,66 +1127,686 @@ function setStep(n) {
 const stepBy = (d) => { const N = stepsOf(iso.part).length, s = iso.step ?? 0; setStep(((s + d + N + 1) % (N + 1)) || null); };
 function setGhost(on) { iso.context = !!on; $('bGhost').setAttribute('aria-pressed', String(iso.context)); refreshPieces(); }
 function keep(sub) {
-  if (!iso.part || iso.pins.includes(sub)) { revealSheet(sub); return; } // a click never closes a sheet
+  if (record.classList.contains('no-sheets')) $('bSheets').click();
+  if (!iso.part || iso.pins.includes(sub)) { revealSheet(sub); return; }
   iso.pins = [...iso.pins, sub];
   refreshLit(); renderRecord(); revealSheet(sub);
   announce(`${sub}: sheet kept, ${iso.pins.length} kept`);
 }
 function unkeep(sub) { iso.pins = iso.pins.filter((s) => s !== sub); if (iso.hot === sub) iso.hot = null; refreshLit(); renderRecord(); announce(`${sub}: sheet closed`); }
 function revealSheet(sub) {
-  const c = [...document.querySelectorAll('.sheet')].find((e) => e.dataset.sub === sub), panel = $('panel');
+  const c = [...document.querySelectorAll('#record > .sheet')].find((e) => e.dataset.sub === sub), panel = $('inspBody');
   if (c) {
+    c.tabIndex = -1; c.focus({ preventScroll: true });
     const pr = panel.getBoundingClientRect(), cr = c.getBoundingClientRect();
     const top = pr.top + [...panel.querySelectorAll('.handle, .rhead')].reduce((h, e) => h + (e.offsetParent ? e.offsetHeight : 0), 0) + 8;
-    if (cr.top < top || cr.bottom > pr.bottom) panel.scrollTop += cr.top - top; // its header first, below the title
+    if (cr.top < top || cr.bottom > pr.bottom) panel.scrollTop += cr.top - top;
   }
   ov.dirty = true;
 }
-// Esc steps back one level at a time and never closes a kept sheet.
 function back() {
-  if (iso.part && iso.step != null) setStep(null);
+  if (!$('install').hidden) closeInstall();
+  else if (iso.part && iso.step != null) setStep(null);
   else if (iso.apart) setApart(false);
   else if (iso.focus && piecesOf.get(iso.part).length > 1) setFocus(null);
   else if (iso.part) endInspect();
   else if (state.select) select(null);
 }
+
+// ---------- Apply & switch theme ----------
 function setTheme(name, o = {}) {
   if (!THEMES[name] || (!SHIPPED.includes(name) && !o.unshipped)) return;
+  activeTheme = name;
+  holo = name === 'dark'; greyscale = name === 'greyscale'; blueprint = name === 'blueprint';
   const t = THEMES[name];
-  document.documentElement.className = `t-${name}`;
-  if (SHIPPED.includes(name)) try { localStorage.setItem('anatomy-theme', name); } catch { /* storage unavailable */ }
-  U.uPaper.value.set(t.paper); U.uInk.value.set(t.ink); U.uLitC.value.set(t.lit); U.uFlat.value = t.flat; U.uGhost.value = t.ghost;
-  $('theme').value = name; dirty = true; ov.dirty = true;
+  if (SHIPPED.includes(name)) try { localStorage.setItem('anatomy-theme', name); } catch { /* ignore */ }
+  const r = document.documentElement;
+  r.dataset.theme = name;
+  r.classList.toggle('holo', holo);
+  r.classList.toggle('greyscale', greyscale);
+  r.classList.toggle('blueprint', blueprint);
+  r.classList.remove('t-drawing', 't-greyscale', 't-blueprint', 't-dark');
+  r.classList.add(name === 'lab' ? 't-drawing' : 't-' + name);
+  U.uPaper.value.set(t.paper);
+  U.uCut.value.set(t.cut);
+  U.uInk.value.set(t.ink);
+  U.uLitC.value.set(t.lit);
+  U.uFlat.value = t.flat;
+  U.uGhost.value = t.ghost;
+  U.uBlue.value = blueprint ? 1 : 0;
+  U.uGrey.value = greyscale ? 1 : 0;
+  U.uHolo.value = holo ? 1 : 0;
+  U.uLight.value.set(...t.light).normalize();
+  post.uniforms.uInkAlpha.value = t.inkAlpha;
+  for (const m of colorMats.values()) {
+    const tone = m.userData.tone, glass = tone === 'glass';
+    m.uniforms.uColor.value.copy(toneColorFor(tone, name));
+    m.fragmentShader = glass ? FRAG_GLASS : holo ? FRAG_HOLO : greyscale ? FRAG_GREY : FRAG_COLOR;
+    m.blending = holo && !glass ? THREE.AdditiveBlending : THREE.NormalBlending;
+    m.transparent = glass || holo;
+    m.depthWrite = !glass && !holo;
+    m.needsUpdate = true;
+  }
+  $('theme').value = name;
+  $('lookName').textContent = t.name;
+  for (const b of document.querySelectorAll('#looks button[role=radio]')) {
+    b.setAttribute('aria-checked', String(b.dataset.look === name));
+  }
+  $('draft').style.display = blueprint ? 'block' : 'none';
+  dirty = true; ov.dirty = true;
 }
-const themeName = () => document.documentElement.className.replace(/^t-/, '');
+const themeName = () => activeTheme;
 
-// ---------- The panel: parts list, part record, sheets ----------
-function renderList() {
-  const q = $('search').value.trim().toLowerCase(), list = $('list');
-  list.replaceChildren();
-  for (const g of DOCS.GROUPS) {
-    const parts = DOCS.PARTS.filter((p) => p.group === g.id && (!q || [p.name, p.what, ...(p.specs || []).flat()].join(' ').toLowerCase().includes(q)));
-    if (!parts.length) continue;
-    list.append(el('li', 'grp', g.name));
-    for (const p of parts) {
-      const li = el('li'), b = el('button', `row${state.select === p.id ? ' on' : ''}`), n = (piecesOf.get(p.id) || []).length;
-      const name = el('span'); name.append(el('span', `dot ${p.basis}`), p.name);
-      b.append(name, el('span', 'num', n > 1 ? `×${n}` : ''));
-      b.dataset.part = p.id;
-      b.onclick = () => (iso.part ? inspect(p.id) : select(p.id));
-      b.ondblclick = () => inspect(p.id);
-      b.onmouseenter = b.onfocus = () => { if (!iso.part) { state.hover = { part: p.id }; refreshLit(); } };
-      b.onmouseleave = b.onblur = () => { if (!iso.part) { state.hover = null; refreshLit(); } };
-      const go = el('button', '', 'Inspect'); go.title = `Inspect ${p.name} on its own (I)`; go.onclick = () => inspect(p.id);
-      li.append(b, go); list.append(li);
+// ---------- Panel, overview, live W7-X winding SVG, thumbnails ----------
+const hiddenParts = new Set(), collapsed = new Set(), record = el('div'), app = document.querySelector('.app');
+record.id = 'record';
+let panMode = false, rotating = false, axis = true, shortcuts = true;
+const marks = [
+  '<svg viewBox="0 0 30 30" aria-hidden="true" class="figure-mark"><path d="M15 3a12 12 0 1 0 .1 0M15 8a7 7 0 1 0 .1 0M15 15L25 5M21 5h4v4"></path></svg>',
+  '<svg viewBox="0 0 30 30" aria-hidden="true" class="figure-mark"><path d="M4 23C-2 2 32 2 26 23M8 23C3 8 27 8 22 23M12 23C9 14 21 14 18 23M2 23h12M16 23h12"></path></svg>',
+  '<svg viewBox="0 0 30 30" aria-hidden="true" class="figure-mark"><path d="M1 15h5l3-6 4 15 4-20 4 16 3-5h5M3 9Q15-4 27 9M3 21Q15 34 27 21"></path></svg>',
+  '<svg viewBox="0 0 30 30" aria-hidden="true" class="figure-mark"><path d="M4 8l11-6 11 6v14l-11 6-11-6zM4 8l11 6 11-6M15 14v14M4 22l11-6 11 6M15 2v10"></path></svg>',
+];
+
+function makeThumbnails() {
+  const c = el('canvas'), size = c.width = c.height = 128, ctx = c.getContext('2d');
+  window.PART_ART = { dark: {}, greyscale: {}, blueprint: {} };
+  const palettes = {
+    dark:      { bg: '#061425', grid: '#12304c', line: '#90bfff' },
+    greyscale: { bg: '#f4f4f2', grid: '#dededc', line: '#1a1a1a' },
+    blueprint: { bg: '#163a64', grid: '#28568e', line: '#eef4ff' },
+  };
+  const { right, up } = basis(-56, 28), v = new V3(), matrix = new THREE.Matrix4();
+  scene.updateMatrixWorld(true);
+  for (const p of DOCS.PARTS) {
+    const paths = [], box = new THREE.Box2();
+    for (const pc of piecesOf.get(p.id)) for (const m of pc.children) {
+      const attr = m.geometry.attributes.position, idx = m.geometry.index, total = idx?.count || attr.count;
+      const step = 3 * Math.ceil(total / 2400);
+      const instances = m.isInstancedMesh ? m.count : 1;
+      for (let i = 0; i < instances; i += Math.ceil(instances / 32)) {
+        if (m.isInstancedMesh) { m.getMatrixAt(i, matrix); matrix.premultiply(m.matrixWorld); } else matrix.copy(m.matrixWorld);
+        for (let n = 0; n < total; n += step) {
+          const path = [];
+          for (let j = 0; j < 3; j++) {
+            v.fromBufferAttribute(attr, idx ? idx.getX(n + j) : n + j).applyMatrix4(matrix);
+            const q = new THREE.Vector2(v.dot(right), -v.dot(up)); box.expandByPoint(q); path.push(q);
+          }
+          paths.push(path);
+        }
+      }
+    }
+    const center = box.getCenter(new THREE.Vector2()), ext = box.getSize(new THREE.Vector2()), k = 100 / Math.max(ext.x, ext.y, 1e-4);
+    for (const [key, pal] of Object.entries(palettes)) {
+      ctx.resetTransform(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, size, size);
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 0.6; ctx.beginPath();
+      for (let i = 4; i < size; i += 15) { ctx.moveTo(i, 0); ctx.lineTo(i, size); ctx.moveTo(0, i); ctx.lineTo(size, i); }
+      ctx.stroke();
+      ctx.translate(64, 64); ctx.scale(k, k); ctx.translate(-center.x, -center.y);
+      ctx.lineWidth = 0.78 / k; ctx.strokeStyle = pal.line; ctx.globalAlpha = Math.min(0.36, 10 / Math.sqrt(Math.max(1, paths.length)));
+      for (let j = 0; j < paths.length; j += 32) {
+        ctx.beginPath();
+        for (const [a, b, q] of paths.slice(j, j + 32)) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(q.x, q.y); ctx.closePath(); }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      window.PART_ART[key][p.id] = c.toDataURL();
     }
   }
-  if (!list.children.length) list.append(el('li', '', `Nothing matches “${q}”.`));
 }
+function thumb(p) {
+  const span = el('span', 'thumb');
+  span.setAttribute('aria-hidden', 'true');
+  span.style.setProperty('--p-dark', `url("${window.PART_ART?.dark?.[p.id] || ''}")`);
+  span.style.setProperty('--p-greyscale', `url("${window.PART_ART?.greyscale?.[p.id] || ''}")`);
+  span.style.setProperty('--p-blueprint', `url("${window.PART_ART?.blueprint?.[p.id] || ''}")`);
+  return span;
+}
+function eye(parts, name) {
+  const b = el('button', 'eye'), visible = parts.some((p) => !hiddenParts.has(p.id));
+  b.innerHTML = '<svg viewBox="0 0 16 16"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"></path><circle cx="8" cy="8" r="2"></circle></svg>';
+  b.setAttribute('aria-label', (visible ? 'Hide ' : 'Show ') + name);
+  b.setAttribute('aria-pressed', String(visible));
+  b.onclick = (e) => {
+    e.stopPropagation();
+    for (const p of parts) if (visible) hiddenParts.add(p.id); else hiddenParts.delete(p.id);
+    if (hiddenParts.has(state.select)) select(null);
+    state.hover = null; refreshLit(); renderList(); dirty = true;
+  };
+  return b;
+}
+function renderList() {
+  const q = $('search').value.trim().toLowerCase(), list = $('list'), filter = $('compFilter').value;
+  list.replaceChildren();
+  for (const g of DOCS.GROUPS) {
+    if (filter && filter !== g.id) continue;
+    const parts = DOCS.PARTS.filter((p) => p.group === g.id && (!q || [p.name, p.what, ...subsOf(p.id).keys(), ...p.specs.flat()].join(' ').toLowerCase().includes(q)));
+    if (!parts.length) continue;
+    const group = el('li', 'tg'), head = el('div', 'tg-head'), caret = el('span', 'caret', g.name), rows = el('ul');
+    group.dataset.group = g.id; caret.append(el('span', 'group-count', parts.length));
+    head.append(caret, eye(parts, g.name)); group.append(head, rows); list.append(group);
+    rows.setAttribute('role', 'group');
+    const expand = (open) => { group.setAttribute('aria-expanded', open); caret.setAttribute('aria-expanded', open); rows.hidden = !open; };
+    expand(!!q || !collapsed.has(g.id)); caret.tabIndex = 0; caret.setAttribute('role', 'button');
+    head.onclick = () => { if (rows.hidden) collapsed.delete(g.id); else collapsed.add(g.id); expand(rows.hidden); };
+    caret.onkeydown = (e) => { if (['Enter', ' '].includes(e.key)) { e.preventDefault(); head.click(); } };
+    for (const p of parts) {
+      const b = el('li', 'ti'), name = el('span', 'name'), n = piecesOf.get(p.id).length;
+      b.dataset.part = p.id; b.tabIndex = 0; b.setAttribute('aria-selected', state.select === p.id);
+      b.classList.toggle('muted-row', hiddenParts.has(p.id));
+      name.append(el('span', 'n', String(DOCS.PARTS.indexOf(p) + 1).padStart(2, '0')), el('span', 'nm', p.name), el('span', 'cnt', '×' + n));
+      const facts = el('span', 'facts'), basisSpan = el('span', 'basis ' + p.basis);
+      basisSpan.title = p.basis === 'spec' ? 'Based on published parameters' : 'Illustrative geometry';
+      facts.append(basisSpan, n + ' ' + (n === 1 ? 'piece' : 'pieces'));
+      const go = el('button', 'go'); go.setAttribute('aria-label', 'Inspect ' + p.name);
+      go.innerHTML = '<svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg>';
+      go.onclick = (e) => { e.stopPropagation(); inspect(p.id); collapsePanel(); };
+      b.append(thumb(p), name, facts, eye([p], p.name), go); rows.append(b);
+      b.onclick = () => { state.hover = null; if (iso.part) endInspect(); select(p.id); if (phone.matches) $('inspPanel').scrollIntoView(); };
+      b.onkeydown = (e) => { if (e.target === b && ['Enter', ' '].includes(e.key)) { e.preventDefault(); b.click(); } };
+      b.onmouseenter = b.onfocus = () => { if (!iso.part) { state.hover = { part: p.id }; refreshLit(); } };
+      b.onmouseleave = b.onblur = () => { if (!iso.part) { state.hover = null; refreshLit(); } };
+    }
+  }
+  if (!list.children.length) list.append(el('li', '', 'No matching components.'));
+}
+
+// Live-projected winding diagram from real W7-X CAD coil Fourier coefficients (S5).
+function buildWindingSvg() {
+  const coils = window.W7X_CURVES?.coils?.filter((c) => c.kind === 'nonplanar') || [];
+  let art = '<ellipse class="guide" rx="92" ry="44"/><path class="guide" d="M-105 0H105M0 -62V62"/>';
+  if (!coils.length) return art;
+  const { right, up } = basis(-56, 28);
+  const scale = 12.2;
+  for (let k = 0; k < 5; k++) {
+    const a0 = k * 72 * DEG, ca = Math.cos(a0), sa = Math.sin(a0);
+    for (const half of [1, -1]) {
+      for (const coil of coils) {
+        if (coil.id !== 'npc1' && coil.id !== 'npc3' && coil.id !== 'npc5') continue;
+        const cf = coil.coeffs;
+        let d = '';
+        const N = 28;
+        for (let i = 0; i <= N; i++) {
+          const t = (2 * Math.PI * (i % N)) / N;
+          let x = cf[0][1], y = cf[0][3], z = cf[0][5];
+          for (let m = 1; m < cf.length; m++) {
+            const a = m * t, s = Math.sin(a), c = Math.cos(a), p = cf[m];
+            x += p[0] * s + p[1] * c; y += p[2] * s + p[3] * c; z += p[4] * s + p[5] * c;
+          }
+          if (half < 0) { y = -y; z = -z; }
+          const rx = x * ca - y * sa, ry = x * sa + y * ca;
+          const px = (rx * right.x + ry * right.y + z * right.z) * scale;
+          const py = -(rx * up.x + ry * up.y + z * up.z) * scale;
+          d += (i === 0 ? 'M' : 'L') + px.toFixed(1) + ',' + py.toFixed(1);
+        }
+        art += `<path class="coil" d="${d}Z"/>`;
+      }
+    }
+  }
+  return art;
+}
+let windingSvgCache = '';
+function overview() {
+  const box = $('inspBody');
+  box.innerHTML = '<h2 tabindex="-1">W7-X <span class="model-name">OP2</span></h2><p class="machine-sub">Superconducting stellarator<span class="maker">Standard (EIM/EJM) · IPP Greifswald</span></p><details class="overview-info"><summary>About the machine</summary><p class="machine-intro">W7-X confines plasma with 50 twisted non-planar and 20 planar NbTi coils arranged in 5 field periods. Ten actively water-cooled island divertor units enable steady-state discharges up to 30 minutes. </p></details><a class="viewport-link" href="#part=portCovers&apart=1&step=2">Port cover example</a><svg class="winding" viewBox="-105 -62 210 124" aria-hidden="true"></svg>';
+  box.querySelector('.machine-intro').append(chip('S1'), chip('S5'), chip('S6'), chip('S13'));
+  box.querySelector('a.viewport-link').onclick = (e) => { e.preventDefault(); inspect('portCovers'); setApart(true); setStep(2); collapsePanel(); };
+  if (!windingSvgCache) windingSvgCache = buildWindingSvg();
+  box.querySelector('.winding').innerHTML = windingSvgCache;
+}
+
+function showPane(tab) {
+  ov.dirty = true; hideOverlay();
+  const machine = tab === 'machine', box = $('inspBody');
+  $('inspPanel').dataset.tab = tab;
+  for (const id of ['Machine', 'Run', 'Part']) $('t' + id).setAttribute('aria-selected', tab === id.toLowerCase());
+  $('tPart').hidden = !state.select && !iso.part;
+  $('treePanel').hidden = $('keyFigs').hidden = !machine;
+  if (machine) overview();
+  else if (tab === 'part') box.replaceChildren(record);
+  else {
+    box.innerHTML = '<h2>Run guide</h2><p>Step through the magnetic cage, vessels and island divertor of Wendelstein 7-X (OP2, standard EIM/EJM configuration).</p>';
+    for (const [name, desc, action] of [
+      ['Confine the plasma', 'Open the front half-modules with Cutaway to reveal the VMEC standard-configuration plasma inside the coils.', () => { endInspect(); select(null); setMode('cut'); setPlasma(true); homeView(); }],
+      ['Shape the magnetic cage', 'Isolate the type-1 non-planar coils flanking the bean symmetry plane and inspect their winding pack and steel casing.', () => inspect('npc1')],
+      ['Inspect the island divertor', 'Separate the target plates, graphite baffles, support frame and copper control coil inside one field period.', () => { inspect('divertor'); setApart(true); }],
+      ['Take apart a port cover', 'Walk through the bolted cover flange, viewport glass, single-use seal gasket, 16 bolts and 16 bored hex nuts.', () => { inspect('portCovers'); setApart(true); setStep(2); }],
+    ]) {
+      const b = el('button', 'primary', name); b.onclick = () => { action(); collapsePanel(); };
+      box.append(b, el('p', '', desc));
+    }
+  }
+  $('hint').textContent = iso.part ? 'Point at a sub-part to preview · click to keep its sheet · Esc steps back' : 'Drag to turn · right-drag to pan · scroll to zoom · double-click to inspect';
+  $('roLine').textContent = iso.part ? partById.get(iso.part).name : `${DOCS.PARTS.length} components · ${pieces.length} pieces`;
+  $('gSelected').hidden = !state.select || !!iso.part;
+  if (state.select) $('selectionName').textContent = partById.get(state.select).name;
+}
+
+function preset(v) {
+  const angles = { iso: [HOME.az, HOME.el], front: [-90, 0], right: [0, 0], back: [90, 0], left: [180, 0], top: [-90, 89.99], bottom: [-90, -89.99] };
+  [goal.az, goal.el] = angles[v]; touched = true;
+  if (iso.part) frameIsolated(0.6); else { frameParts(pieces, 1.08); startGlide(0.6); }
+}
+function fold(which, on) {
+  app.classList.toggle('fold-' + which, on);
+  if (which === 'insp') { $('inspPanel').classList.toggle('folded', on); $('openInsp').hidden = !on; $('bPanels').setAttribute('aria-pressed', !on); }
+  else { $('strip').inert = on; $('openTop').hidden = !on; }
+}
+function openDialog(title, ...content) {
+  $('modalTitle').textContent = title; $('contents').replaceChildren(...content);
+  $('dialog').showModal(); $('dialog').scrollTop = 0;
+}
+function showDialog(sources) {
+  const body = $('contents'); body.replaceChildren();
+  $('modalTitle').textContent = sources ? 'Sources and scope' : 'Viewer controls';
+  if (sources) {
+    body.append(el('p', '', 'Wendelstein 7-X · IPP Greifswald, Germany. OP2 with water-cooled island divertor, standard magnetic configuration (EIM/EJM). Reference only. This schematic is for study and cannot establish dimensions or maintenance procedures.'));
+    for (const s of DOCS.SOURCES) {
+      const b = el('a', '', `${s.id} · ${s.title}`); b.href = s.url; b.target = '_blank'; b.rel = 'noopener';
+      body.append(b, el('p', '', `${s.who} · ${s.date}. ${s.gives} Accessed ${s.accessed}.`));
+    }
+    body.append(el('h3', '', 'Not drawn'));
+    for (const [name, why, t] of DOCS.NOT_DRAWN) {
+      const row = el('p', '', `${name} — ${why} `); row.append(...chips(t)); body.append(row);
+    }
+  } else {
+    for (const [title, desc] of [
+      ['Explore', 'Drag or use arrow keys to orbit. Shift-drag or right-drag to pan. Scroll, pinch or press + and − to zoom. Press 0 to reset the view.'],
+      ['Choose a component', 'Press / to search. Select to read the record. Use Cutaway (C) and the Plasma switch (P) to expose the divertor and plasma. Double-click or press I to inspect.'],
+      ['Separate the parts', 'E toggles the exploded view. In inspection use , and . to cycle pieces, T to take apart where available, and G for the ghost. Use [ and ] to adjust spread.'],
+      ['Themes & Install', 'Use the Colour menu to switch between Colour, Greyscale, Blueprint and Hologram. Open Install for representative port-cover sheets, printable packs and CSV export.'],
+      ['Sheets & links', 'Hover a sub-part to preview; click to keep its sheet. Esc steps back one level. Copy link saves the full view, theme and selection.'],
+    ]) body.append(el('h3', '', title), el('p', '', desc));
+  }
+  $('dialog').showModal(); $('dialog').scrollTop = 0;
+}
+$('closeDialog').onclick = () => $('dialog').close();
+$('tSources').onclick = () => showDialog(true);
+$('bHelp').onclick = () => showDialog(false);
+
+// ---------- Full-page Install reference (joints.js) ----------
+const instState = { selected: new Set((JOINTS_DATA?.JOINTS || []).map((j) => j.id)), active: 'kit' };
+function openInstall() {
+  if (!JOINTS_DATA) return;
+  glide = null; ov.dirty = false; hideOverlay();
+  app.classList.add('is-install');
+  $('install').hidden = false;
+  $('tsInstall').setAttribute('aria-current', 'page');
+  $('tsExplore').removeAttribute('aria-current');
+  renderInstall();
+  $('instTitle').focus({ preventScroll: true });
+}
+function closeInstall() {
+  if ($('install').hidden) return;
+  app.classList.remove('is-install');
+  $('install').hidden = true;
+  $('tsExplore').setAttribute('aria-current', 'page');
+  $('tsInstall').removeAttribute('aria-current');
+  writeLink();
+  ov.dirty = false; dirty = true;
+}
+function kitTotals(joints) {
+  const map = new Map();
+  for (const j of joints) for (const k of j.kit) {
+    const key = `${k.doc}|${k.kind}`;
+    const prev = map.get(key) || { doc: k.doc, kind: k.kind, qty: 0, title: DOCS.SUBDOCS[k.doc]?.title || k.doc, joints: 0 };
+    prev.qty += k.qty; prev.joints += 1; map.set(key, prev);
+  }
+  return [...map.values()];
+}
+function renderInstall() {
+  const J = JOINTS_DATA, sel = J.JOINTS.filter((j) => instState.selected.has(j.id));
+  $('instMeta').textContent = `${J.RELEASE.config} · ${J.RELEASE.rev} · ${J.RELEASE.date}`;
+  $('instStatus').textContent = J.RELEASE.status;
+  $('instNote').textContent = J.RELEASE.statusNote;
+  $('instCount').textContent = `${sel.length} of ${J.JOINTS.length} selected`;
+
+  const list = $('instList'); list.replaceChildren();
+  for (const g of J.GROUPS) {
+    const wrap = el('div', 'inst-group');
+    wrap.append(el('h4', '', `${g.name} · ${g.size}`));
+    for (const j of J.JOINTS.filter((x) => x.group === g.id)) {
+      const row = el('div', 'inst-item');
+      const cb = el('input'); cb.type = 'checkbox'; cb.checked = instState.selected.has(j.id);
+      cb.setAttribute('aria-label', `Include ${j.name}`);
+      cb.onchange = () => { if (cb.checked) instState.selected.add(j.id); else instState.selected.delete(j.id); renderInstall(); };
+      const btn = el('button', '', j.name);
+      btn.setAttribute('aria-current', String(instState.active === j.id));
+      btn.onclick = () => { instState.active = j.id; renderInstall(); };
+      row.append(cb, btn); wrap.append(row);
+    }
+    list.append(wrap);
+  }
+
+  const doc = $('instDoc'); doc.replaceChildren();
+  if (instState.active === 'kit') {
+    doc.append(el('h3', '', `Kit for ${sel.length} selected joint${sel.length === 1 ? '' : 's'}`));
+    doc.append(el('p', '', 'Quantities are summed across selected joints only. Single-use seal gaskets are never reused.'));
+    const totals = kitTotals(sel);
+    if (!totals.length) doc.append(el('p', '', 'Select one or more port joints on the left to build a kit list.'));
+    else {
+      const t = el('table');
+      t.innerHTML = '<thead><tr><th>Item</th><th>Kind</th><th>Quantity</th><th>Joints</th><th>Sheet status</th></tr></thead>';
+      const tb = el('tbody');
+      for (const r of totals) {
+        const tr = el('tr');
+        tr.append(el('td', '', r.title), el('td', '', r.kind), el('td', 'num', String(r.qty)), el('td', 'num', String(r.joints)));
+        const tdS = el('td'); tdS.append(chip('assumed'));
+        tr.append(tdS); tb.append(tr);
+      }
+      t.append(tb); doc.append(t);
+    }
+    doc.append(el('h4', '', 'Owner data still needed (all bolted joints)'));
+    const gt = el('table');
+    for (const [k, v] of J.GAPS.BOLTED) {
+      const tr = el('tr'), td = el('td'); td.append(el('span', '', v + ' '), chip('awaiting'));
+      tr.append(el('td', '', k), td); gt.append(tr);
+    }
+    doc.append(gt);
+  } else {
+    const j = J.JOINTS.find((x) => x.id === instState.active);
+    if (!j) return;
+    const head = el('div', 'inst-sheet-head');
+    head.append(el('h3', '', j.name));
+    const viewBtn = el('button', 'primary', 'Inspect in 3D');
+    viewBtn.onclick = () => {
+      closeInstall();
+      const pc = piecesOf.get(j.show[0])?.find((p) => p.userData.label === j.show[1]) || null;
+      inspect(j.show[0], pc); setApart(true); setStep(2);
+    };
+    head.append(viewBtn); doc.append(head);
+    const meta = el('p', ''); meta.textContent = `${j.side} · ${j.size} · ${j.ends.join(' ↔ ')} `; meta.append(...j.tags.flatMap((t) => [' ', chip(t)]));
+    doc.append(meta);
+    if (j.note) doc.append(el('p', '', j.note));
+    doc.append(el('h4', '', 'Joint kit'));
+    const kt = el('table');
+    kt.innerHTML = '<thead><tr><th>Item</th><th>Qty</th><th>Kind</th><th>Key rows</th></tr></thead>';
+    const kb = el('tbody');
+    for (const k of j.kit) {
+      const d = DOCS.SUBDOCS[k.doc];
+      const tr = el('tr');
+      const rowsTxt = (k.rows || []).map((rl) => {
+        const r = d?.rows.find((x) => x[0] === rl);
+        return r ? `${rl}: ${r[1] ?? 'Awaiting owner data'}` : rl;
+      }).join(' · ');
+      tr.append(el('td', '', d?.title || k.doc), el('td', 'num', String(k.qty)), el('td', '', k.kind), el('td', '', rowsTxt));
+      kb.append(tr);
+    }
+    kt.append(kb); doc.append(kt);
+    doc.append(el('h4', '', 'Awaiting owner data'));
+    const gt = el('table');
+    for (const [k, v] of J.GAPS[j.kind] || []) {
+      const tr = el('tr'), td = el('td'); td.append(el('span', '', v + ' '), chip('awaiting'));
+      tr.append(el('td', '', k), td); gt.append(tr);
+    }
+    doc.append(gt);
+  }
+}
+function buildPack() {
+  const pack = $('instPack'), J = JOINTS_DATA, sel = J.JOINTS.filter((j) => instState.selected.has(j.id));
+  pack.replaceChildren();
+  pack.append(el('h1', '', `Wendelstein 7-X · Install reference (${J.RELEASE.status})`), el('p', '', `${J.RELEASE.config} · ${J.RELEASE.rev} · ${J.RELEASE.date}. ${J.RELEASE.statusNote}`));
+  const t = el('table'); t.innerHTML = '<thead><tr><th>Item</th><th>Kind</th><th>Total qty</th></tr></thead>';
+  const tb = el('tbody');
+  for (const r of kitTotals(sel)) { const tr = el('tr'); tr.append(el('td', '', r.title), el('td', '', r.kind), el('td', '', String(r.qty))); tb.append(tr); }
+  t.append(tb); pack.append(t);
+  for (const j of sel) {
+    const s = el('section', 'pack-sheet');
+    s.append(el('h2', '', j.name), el('p', '', `${j.ends.join(' ↔ ')} · ${J.RELEASE.status}`));
+    const jt = el('table');
+    for (const k of j.kit) { const tr = el('tr'); tr.append(el('td', '', DOCS.SUBDOCS[k.doc]?.title || k.doc), el('td', '', String(k.qty)), el('td', '', k.kind)); jt.append(tr); }
+    s.append(jt);
+    for (const [g, d] of J.GAPS[j.kind] || []) s.append(el('p', '', `${g}: ${d} [Awaiting owner data]`));
+    pack.append(s);
+  }
+}
+function buildInstallCsv() {
+  const J = JOINTS_DATA, sel = J.JOINTS.filter((j) => instState.selected.has(j.id));
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [['Joint', 'Side', 'Status', 'Item', 'Qty', 'Kind', 'Notes'].map(esc).join(',')];
+  for (const j of sel) {
+    for (const k of j.kit) lines.push([j.name, j.side, J.RELEASE.status, DOCS.SUBDOCS[k.doc]?.title || k.doc, k.qty, k.kind, k.from.join(' / ')].map(esc).join(','));
+    for (const [g, d] of J.GAPS[j.kind] || []) lines.push([j.name, j.side, 'Awaiting owner data', g, '', 'gap', d].map(esc).join(','));
+  }
+  return lines.join('\r\n');
+}
+
+// ---------- Documentation export ----------
+function reference() {
+  const box = el('article');
+  box.append(el('h1', '', 'Wendelstein 7-X · OP2 (Standard configuration EIM/EJM)'), el('p', '', 'IPP · Greifswald, Germany. Study reference only. Representative geometry and separation sequences are illustrative.'));
+  box.append(el('h2', '', 'Headline parameters'), specTable(DOCS.HEADLINE || []));
+  for (const p of DOCS.PARTS) {
+    box.append(el('h2', '', p.name), el('p', '', p.what), specTable(p.specs));
+    if (p.know) box.append(el('p', '', p.know));
+  }
+  for (const d of Object.values(DOCS.SUBDOCS)) box.append(el('h3', '', d.title), specTable(d.rows), d.note ? el('p', '', d.note) : '');
+  box.append(el('h2', '', 'Not drawn'));
+  for (const [n, w, t] of DOCS.NOT_DRAWN || []) { const p = el('p', '', `${n}: ${w} `); p.append(...chips(t)); box.append(p); }
+  box.append(el('h2', '', 'Sources'));
+  for (const s of DOCS.SOURCES) { const a = el('a', '', `${s.id} · ${s.title}`); a.href = s.url; box.append(a, el('p', '', `${s.who} (${s.date}). ${s.gives}`)); }
+  return box;
+}
+
+// ---------- Init workspace ----------
+function initWorkspace() {
+  $('toolbar').append($('isobar'));
+  $('bApart').before(el('span', 'divider'));
+  $('bSheets').onclick = () => {
+    const hidden = record.classList.toggle('no-sheets');
+    $('bSheets').setAttribute('aria-pressed', !hidden); ov.dirty = true; if (hidden) hideOverlay();
+  };
+  $('bDone').before(Object.assign(el('button', '', 'Copy link'), { type: 'button', onclick: () => $('bLinkHere').click() }));
+  new ResizeObserver(() => {
+    $('card').style.setProperty('--bar-height', ($('toolbar').offsetHeight + 26) + 'px');
+    const tb = $('rowExplore').offsetHeight ? $('rowExplore').getBoundingClientRect().bottom - $('card').getBoundingClientRect().top + 10 : 82;
+    $('card').style.setProperty('--tools-bottom', tb + 'px');
+  }).observe($('toolbar'));
+  $('plasmaSwitch').hidden = !state.cut;
+  makeThumbnails();
+  $('partTotal').textContent = DOCS.PARTS.length;
+  $('compFilter').append(new Option('All groups', ''), ...DOCS.GROUPS.map((g) => new Option(g.name, g.id)));
+  $('compFilter').onchange = renderList;
+  $('search').onkeydown = (e) => {
+    const first = $('list').querySelector('[data-part]');
+    if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); }
+    if (e.key === 'Enter' && first) { e.preventDefault(); first.click(); }
+  };
+  $('list').addEventListener('keydown', (e) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+    const items = [...$('list').querySelectorAll('[data-part]')].filter((n) => n.offsetHeight);
+    const i = items.indexOf(e.target); if (i < 0) return;
+    e.preventDefault(); items[clamp(i + (e.key === 'ArrowDown' ? 1 : -1), 0, items.length - 1)].focus();
+  });
+  for (const id of ['S1', 'S4', 'S5', 'S7']) { const a = chip(id); a.className = 'ref'; a.textContent = id; $('kfRefs').append(a); }
+  for (const [i, [val, unit, label, detail]] of [
+    ['5.5', 'm', 'Major radius', 'S1, S4'],
+    ['3', 'T', 'Magnetic field', 'S1, S18'],
+    ['30', 'm³', 'Plasma volume', 'S1, S4'],
+    ['70', 'SC', 'Coils (50 NP + 20 P)', 'S3, S5, S7'],
+  ].entries()) {
+    const card = el('div', 'machine-figure'), v = el('b', 'value', val); v.append(el('small', '', ' ' + unit));
+    card.title = `${label} · ${detail}`; card.append(v, el('span', 'figure-label', label), el('span', 'figure-detail', detail));
+    card.insertAdjacentHTML('beforeend', marks[i]); $('kfRow').append(card);
+  }
+  $('tMachine').onclick = () => showPane('machine');
+  $('tPart').onclick = () => showPane('part');
+  $('tRun').onclick = () => showPane('run');
+  $('bFind').onclick = () => { closeInstall(); fold('insp', false); showPane('machine'); $('search').focus(); $('search').scrollIntoView({ block: 'nearest' }); };
+  $('toDiagram').onclick = () => window.scrollTo(0, 0);
+  $('bClearSelected').onclick = () => select(null);
+  $('bInspectSelected').onclick = () => inspect(state.select, state.selPiece);
+  $('tsExplore').onclick = () => { closeInstall(); endInspect(); select(null); fold('insp', false); collapsePanel(); };
+  $('tsInstall').onclick = () => openInstall();
+  $('instBack').onclick = () => closeInstall();
+  $('instAll').onclick = () => { for (const j of JOINTS_DATA.JOINTS) instState.selected.add(j.id); renderInstall(); };
+  $('instNone').onclick = () => { instState.selected.clear(); renderInstall(); };
+  $('instKit').onclick = () => { instState.active = 'kit'; renderInstall(); };
+  $('instPrint').onclick = () => { buildPack(); window.print(); };
+  $('instCsv').onclick = () => {
+    const blob = new Blob([buildInstallCsv()], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = el('a'); a.href = url; a.download = 'W7-X-install-reference.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+  $('tsDocs').onclick = () => {
+    const doc = '<!doctype html><meta charset="utf-8"><title>Wendelstein 7-X · Study reference</title><style>body{max-width:52em;margin:auto;padding:2em;font:16px/1.5 system-ui}td{padding:6px;border-bottom:1px solid #ccc}.chip{margin-left:.6em;font-size:smaller;color:#356}h2,h3{break-after:avoid}tr{break-inside:avoid}</style>' + reference().outerHTML;
+    const url = URL.createObjectURL(new Blob([doc], { type: 'text/html' }));
+    $('tsDocs').href = url; setTimeout(() => URL.revokeObjectURL(url), 20000);
+  };
+  for (const [id, panel] of [['bPanels', 'insp'], ['bTopFold', 'top'], ['openTop', 'top'], ['openInsp', 'insp']]) $(id).onclick = () => fold(panel, !app.classList.contains('fold-' + panel));
+  document.querySelector('#inspPanel .fold').onclick = $('bPanels').onclick;
+  const grip = document.querySelector('.grip');
+  grip.onpointerdown = (e) => grip.setPointerCapture(e.pointerId);
+  grip.onpointermove = (e) => { if (grip.hasPointerCapture(e.pointerId)) app.style.setProperty('--iw', clamp(innerWidth - e.clientX, 330, innerWidth * 0.5) + 'px'); };
+  grip.ondblclick = () => app.style.removeProperty('--iw');
+  for (const [id, target] of [['bLook', 'looks'], ['bViews', 'viewMenu']]) {
+    const close = () => { $(target).hidden = true; $(id).setAttribute('aria-expanded', 'false'); };
+    $(id).onclick = () => { if (!$(target).hidden) close(); else { $(target).hidden = false; $(id).setAttribute('aria-expanded', 'true'); } };
+    document.addEventListener('click', (e) => { if (!$(id).contains(e.target) && !$(target).contains(e.target)) close(); });
+  }
+  for (const b of document.querySelectorAll('#looks button[role=radio]')) {
+    b.onclick = () => { setTheme(b.dataset.look); $('looks').hidden = true; $('bLook').setAttribute('aria-expanded', 'false'); };
+  }
+  document.addEventListener('click', (e) => { const v = e.target.closest('[data-view]'); if (v) preset(v.dataset.view); });
+  for (const b of document.querySelectorAll('[data-drag]')) b.onclick = () => {
+    panMode = b.dataset.drag === 'pan';
+    for (const c of document.querySelectorAll('[data-drag]')) c.setAttribute('aria-pressed', b === c);
+  };
+  $('bRotate').onclick = () => { rotating = !rotating; $('bRotate').title = (rotating ? 'Stop' : 'Start') + ' automatic rotation'; $('bRotate').setAttribute('aria-pressed', rotating); };
+  $('bAxis').onclick = () => { axis = !axis; $('bAxis').setAttribute('aria-pressed', axis); };
+  $('bLegend').onclick = () => openDialog('Material key', ...[
+    ['coil', 'Non-planar coil winding pack (NbTi CICC)'],
+    ['planar', 'Planar coil winding pack (NbTi CICC)'],
+    ['steel', 'Stainless steel (vessels, outer shells, ducts)'],
+    ['steel2', 'Cast/structural steel (casings, shields, flanges)'],
+    ['carbon', 'CFC / graphite divertor armour'],
+    ['bolt', 'Bolts and bored hex nuts'],
+    ['glass', 'Viewing window'],
+    ['plasma', 'Plasma (VMEC EIM/EJM last closed flux surface)'],
+  ].map(([tone, name]) => {
+    const row = el('p', '', name); row.style.borderLeft = '12px solid ' + TONES[tone]; row.style.paddingLeft = '10px'; return row;
+  }));
+  $('bSettings').onclick = () => {
+    const sizeRow = el('div'); sizeRow.append(el('span', '', 'Text size: '));
+    for (const [cls, lbl] of [['', '1×'], ['large', '1.15×'], ['xlarge', '1.3×']]) {
+      const b = el('button', '', lbl);
+      b.onclick = () => { app.classList.remove('large', 'xlarge'); if (cls) app.classList.add(cls); };
+      sizeRow.append(' ', b);
+    }
+    const labels = [
+      ['Single-letter shortcuts', shortcuts, (v) => shortcuts = v],
+      ['Ghost surrounding parts', iso.context, setGhost],
+    ];
+    openDialog('Settings', sizeRow, ...labels.map(([text, val, change]) => {
+      const l = el('label'), x = el('input'); x.type = 'checkbox'; x.checked = val; x.onchange = () => change(x.checked); l.append(x, text); return l;
+    }));
+  };
+  setupInput();
+}
+
+// ---------- Voice (commands + grounded Q&A) & opt-in Hand ----------
+function answerQuestion(q) {
+  const ql = q.toLowerCase();
+  const hits = [];
+  for (const p of DOCS.PARTS) {
+    if (ql.includes(p.name.toLowerCase()) || ql.includes(p.id.toLowerCase())) {
+      hits.push(`${p.name}: ${p.what}`);
+      const specHit = p.specs.find((r) => ql.includes(r[0].toLowerCase().split(' ')[0]));
+      if (specHit) hits.push(`${specHit[0]}: ${specHit[1] ?? 'Awaiting owner data'} (${tagList(specHit[2]).join(', ')})`);
+    }
+  }
+  for (const r of DOCS.HEADLINE || []) {
+    if (ql.includes(r[0].toLowerCase())) hits.push(`${r[0]}: ${r[1]} (${tagList(r[2]).join(', ')})`);
+  }
+  return hits.length ? hits.slice(0, 3).join(' · ') : null;
+}
+function setupInput() {
+  const voice = $('bVoice'), hand = $('bHand');
+  voice.onclick = () => {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const input = el('input'); input.type = 'search'; input.placeholder = 'Inspect port covers, blueprint, or ask "major radius"'; input.setAttribute('aria-label', 'Viewer command');
+    const run = el('button', 'primary', 'Run'), listen = el('button', '', 'Listen'), note = el('p');
+    const actions = { home: 'bHome', cutaway: 'bCut', explode: 'bExplode', ghost: 'bGhost', done: 'bDone', 'take apart': 'bApart', 'zoom in': 'bZoomIn', 'zoom out': 'bZoomOut', install: 'tsInstall' };
+    const themeWords = { colour: 'lab', color: 'lab', lab: 'lab', greyscale: 'greyscale', grayscale: 'greyscale', blueprint: 'blueprint', hologram: 'dark', dark: 'dark' };
+    const execute = () => {
+      const q = input.value.toLowerCase().replace(/[.!?]/g, '').trim();
+      if (Object.hasOwn(themeWords, q)) { $('dialog').close(); setTheme(themeWords[q]); return; }
+      const partQ = q.replace(/^(inspect|show|select) (the )?/, '');
+      const p = DOCS.PARTS.find((x) => partQ.length >= 3 && (x.name.toLowerCase().includes(partQ) || x.id.toLowerCase() === partQ));
+      if (p && /^(inspect|show|select)\b/.test(q)) { $('dialog').close(); if (q.startsWith('select ')) { endInspect(); select(p.id); } else inspect(p.id); return; }
+      if (Object.hasOwn(actions, q) && $(actions[q]).getClientRects().length) { $('dialog').close(); $(actions[q]).click(); return; }
+      const ans = answerQuestion(q);
+      note.textContent = ans || (p ? `${p.name}: ${p.what}` : 'Try a component name (e.g. "inspect divertor"), a theme ("blueprint"), or a parameter ("major radius").');
+    };
+    run.onclick = execute; input.onkeydown = (e) => { if (e.key === 'Enter') execute(); };
+    listen.disabled = !Recognition;
+    note.textContent = Recognition ? 'Your browser may send audio to its speech service when you choose Listen.' : 'Voice recognition is unavailable in this browser. Type a command or question.';
+    listen.onclick = () => {
+      const mic = new Recognition(); mic.lang = 'en-US'; mic.continuous = false;
+      mic.onresult = (e) => { if ($('dialog').open) { input.value = e.results[0][0].transcript; execute(); } };
+      mic.onerror = () => note.textContent = 'Speech unavailable. Type the command instead.';
+      mic.onend = () => { listen.disabled = false; listen.textContent = 'Listen'; voice.setAttribute('aria-pressed', 'false'); };
+      $('dialog').addEventListener('close', () => mic.abort(), { once: true });
+      mic.start(); voice.setAttribute('aria-pressed', 'true'); listen.disabled = true; listen.textContent = 'Listening…';
+    };
+    openDialog('Voice control', el('p', '', 'Say or type “inspect divertor”, “cutaway”, “explode”, “blueprint”, “hologram”, or ask about W7-X data.'), input, run, listen, note);
+  };
+  let stop;
+  hand.onclick = () => {
+    if (stop) { stop(); return; }
+    const start = el('button', 'primary', 'Enable camera'), note = el('p', '', 'Downloads MediaPipe from jsDelivr and Google. Video is processed locally. Select Hand again to stop.');
+    openDialog('Hand control', el('p', '', 'Move an open hand to orbit. Pinch and move up or down to zoom.'), note, start);
+    start.onclick = async () => {
+      let model, stream, active = true, previous, last = -1;
+      const video = el('video'); video.muted = true; video.playsInline = true;
+      stop = () => { active = false; stream?.getTracks().forEach((t) => t.stop()); model?.close(); model = null; stop = null; hand.setAttribute('aria-pressed', 'false'); window.removeEventListener('pagehide', stopSession); };
+      const stopSession = stop;
+      $('dialog').close(); hand.setAttribute('aria-pressed', 'true'); toast('Starting hand control…');
+      addEventListener('pagehide', stopSession);
+      try {
+        const cdn = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+        const { HandLandmarker, FilesetResolver } = await import(cdn + '/vision_bundle.mjs');
+        if (!active) return;
+        const fileset = await FilesetResolver.forVisionTasks(cdn + '/wasm');
+        model = await HandLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task' }, runningMode: 'VIDEO', numHands: 1 });
+        if (!active) { model.close(); return; }
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        if (!active) { stream.getTracks().forEach((t) => t.stop()); return; }
+        video.srcObject = stream; await video.play();
+        if (!active) return; stream.getVideoTracks()[0].addEventListener('ended', () => { if (active) stopSession(); });
+        toast('Hand control active · select Hand to stop');
+        function update(t) {
+          if (!active) return;
+          try {
+            if (video.currentTime !== last) {
+              last = video.currentTime;
+              const points = model.detectForVideo(video, t).landmarks[0];
+              if (points) {
+                const { x, y } = points[8], pinch = Math.hypot(x - points[4].x, y - points[4].y) < 0.055;
+                if (previous && pinch === previous.pinch) {
+                  const dx = previous.x - x, dy = y - previous.y;
+                  if (pinch) zoomAt(Math.exp(-dy * 3)); else if (Math.hypot(dx, dy) > 0.003) orbitBy(dx * 600, dy * 500);
+                }
+                previous = { x, y, pinch };
+              } else previous = null;
+            }
+            requestAnimationFrame(update);
+          } catch { stopSession(); toast('Hand tracking stopped.'); }
+        }
+        requestAnimationFrame(update);
+      } catch { if (active) { stopSession(); toast('Camera or hand tracking unavailable.'); } }
+    };
+  };
+}
+
+// ---------- Records, sheets, glossary ----------
 function specTable(rows) {
   const t = el('table');
-  // An 'awaiting' row has no value (null): its chip alone says "Awaiting owner data", on screen and in print.
-  for (const [label, value, tg] of rows) { const tr = el('tr'), td = el('td', 'num', value == null || tagList(tg).includes('awaiting') ? '' : value); td.append(...chips(tg)); tr.append(el('td', '', label), td); t.append(tr); }
+  for (const [label, value, tg] of rows) {
+    const tr = el('tr'), td = el('td', 'num', value == null || tagList(tg).includes('awaiting') ? '' : value);
+    td.append(...chips(tg)); tr.append(el('td', '', label), td); t.append(tr);
+  }
   return t;
 }
 function sheetCard(sub) {
@@ -783,6 +1822,7 @@ function sheetCard(sub) {
   else card.append(el('p', '', 'No separate data is published for this sub-part.'));
   card.onmouseenter = () => { iso.hot = sub; refreshLit(); card.classList.add('hot'); };
   card.onmouseleave = () => { iso.hot = null; refreshLit(); card.classList.remove('hot'); };
+  card.append(el('small', 'sourceNote', 'Reference only'));
   return card;
 }
 function withTerms(text, used = new Set()) {
@@ -805,32 +1845,46 @@ function withTerms(text, used = new Set()) {
   return p;
 }
 let recordOf = null;
+function focusRecord() { const title = record.querySelector('h2'); if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); } }
 function renderRecord() {
-  const box = $('record'), id = iso.part || state.select, p = id && partById.get(id);
+  const box = record, id = iso.part || state.select, p = id && partById.get(id);
   box.replaceChildren();
-  $('panel').classList.toggle('has-record', !!p);
-  if (id !== recordOf) { recordOf = id; $('panel').scrollTop = 0; } // a new record starts at its title
-  if (!p) {
-    if ((DOCS.HEADLINE || []).length) { box.append(el('h3', '', 'At a glance'), specTable(DOCS.HEADLINE)); }
-    box.append(el('h3', '', 'About this page'), el('p', '', 'Select a part to read its record, double-click it to inspect it on its own. Every value carries its evidence.'));
-    box.append(el('h3', '', 'Sources'));
-    for (const s of DOCS.SOURCES) box.append(el('p', '', `${s.id} · ${s.title}, ${s.who}${s.date ? `, ${s.date}` : ''}${s.url ? ` (${s.url})` : ''}: ${s.gives}${s.accessed ? ` Read ${s.accessed}.` : ''}`));
-    if ((DOCS.NOT_DRAWN || []).length) {
-      box.append(el('h3', '', 'Not drawn'));
-      for (const [name, why, tg] of DOCS.NOT_DRAWN) { const r = el('p', '', `${name}: ${why}`); r.append(...chips(tg)); box.append(r); }
-    }
-    return;
-  }
+  $('inspBody').classList.toggle('has-record', !!p);
+  if (id !== recordOf) { recordOf = id; $('inspBody').scrollTop = 0; }
+  showPane(p ? 'part' : 'machine');
+  if (!p) return;
   const n = piecesOf.get(id).length, terms = new Set();
   const head = el('div', 'rhead');
-  head.append(el('h2', '', `${p.name}${n > 1 ? ` ×${n}` : ''}`));
+  const backList = el('button', '', '‹ All components');
+  backList.onclick = () => { if (iso.part) endInspect(); select(null); $('inspBody').scrollTop = 0; $('list').querySelector(`[data-part="${id}"]`)?.focus(); };
+  head.append(backList);
+  const tile = el('div', 'rec-head part-tile'), title = el('div'), num = DOCS.PARTS.indexOf(p) + 1, meta = el('div', 'part-no');
+  meta.append(el('b', '', String(num).padStart(2, '0')), ` · ${DOCS.GROUPS.find((g) => g.id === p.group).name} · part ${num} of ${DOCS.PARTS.length}`);
+  title.append(meta, el('h2', '', p.name + (n > 1 ? ` ×${n}` : ''))); tile.append(thumb(p), title); head.append(tile);
   if (iso.focus) head.append(el('p', 'chip', iso.focus.userData.label));
   box.append(head);
-  box.append(el('p', '', `Drawn from: ${{ spec: 'published spec', photo: 'photos', assumed: 'a guess' }[p.basis] || p.basis}`));
-  if (!iso.part) { const b = el('button', '', 'Inspect on its own'); b.onclick = () => inspect(id); box.append(b); }
+  const basisNote = el('p', 'sourceNote', 'Drawn from ' + (p.basis === 'spec' ? 'published parameters' : 'public descriptions with schematic dimensions') + '.' + (p.countNote ? ' ' + p.countNote : ''));
+  if (!iso.part && state.selPiece) head.append(el('span', 'chip', state.selPiece.userData.label));
+  if (!iso.part) { const b = el('button', 'primary', 'Inspect component'); b.onclick = () => { inspect(id, state.selPiece); collapsePanel(); }; box.append(b); }
+  if (iso.apart) {
+    const spread = el('label', 'phoneSpread', 'Spread'), input = el('input'); input.type = 'range'; input.min = 0.4; input.max = 2.5; input.step = 0.1; input.value = iso.apartSpread; input.oninput = () => setSpread(input.value); spread.append(input); box.append(spread);
+  }
+  if (iso.part && !comesApart(id)) box.append(el('p', 'sourceNote', 'Shown as a fixed assembly. No removable joint is modelled.'));
+  if (!iso.part) {
+    const hide = el('button', '', 'Hide');
+    hide.onclick = () => { hiddenParts.add(id); select(null); dirty = true; };
+    box.append(hide);
+  }
+  box.append(basisNote);
+  const stats = el('div', 'facts-row');
+  for (const [label, value, tags] of p.specs.filter((r) => r[1] && String(r[1]).length < 24).slice(0, 3)) {
+    const stat = el('div');
+    stat.append(el('strong', '', value), el('span', '', label), el('span', '', tagList(tags).map(tagLabel).join(' · ')));
+    stats.append(stat);
+  }
+  if (stats.children.length) box.append(stats);
   box.append(withTerms(p.what, terms));
-  box.append(el('h3', '', 'Specification'), specTable(p.specs || []));
-  // Rows that differ from piece to piece: the piece in view, or every piece side by side.
+  const specs = el('section'); specs.append(el('h3', '', 'Specification'), specTable(p.specs || []));
   const byPiece = Object.entries(p.pieces || {});
   if (byPiece.length) {
     box.append(el('h3', '', p.piecesHead || 'By piece'));
@@ -838,29 +1892,35 @@ function renderRecord() {
     if (!shown.length) box.append(el('p', '', 'Nothing differs on this piece.'));
     for (const [k, rows] of shown) { if (!iso.focus) box.append(el('p', '', k)); box.append(specTable(rows)); }
   }
-  if (p.know) { box.append(el('h3', '', 'Good to know')); box.append(withTerms(p.know, terms)); }
+  if (p.know) { specs.append(el('h3', '', 'Good to know')); specs.append(withTerms(p.know, terms)); }
   if (iso.part) {
     box.append(el('h3', '', 'Made of'));
     for (const [sub, count] of subsOf(id)) {
       const b = el('button', 'made'); b.setAttribute('aria-pressed', String(iso.pins.includes(sub)));
       b.append(el('span', '', sub), el('span', 'num', n > 1 ? `${count}/${n}` : ''));
-      b.onclick = () => (iso.pins.includes(sub) ? unkeep(sub) : keep(sub));
+      b.onclick = () => keep(sub);
       b.onmouseenter = b.onfocus = () => { state.hover = { part: id, sub }; refreshLit(); };
       b.onmouseleave = b.onblur = () => { state.hover = null; refreshLit(); };
       box.append(b);
     }
-    if (iso.pins.length) { box.append(el('h3', '', `Kept sheets · ${iso.pins.length}`)); for (const sub of iso.pins) box.append(sheetCard(sub)); }
+    const preview = el('div'); preview.id = 'preview'; head.after(preview);
+    for (const sub of iso.pins) preview.after(sheetCard(sub));
   }
+  box.append(specs);
   const joins = DOCS.JOINS.filter(([a, b]) => a === id || b === id);
   if (joins.length) {
     box.append(el('h3', '', 'How it attaches'));
     for (const [a, b, text, tags] of joins) {
       const other = a === id ? b : a, row = el('p'), go = el('button', '', partById.get(other)?.name || other);
       go.onclick = () => (iso.part ? inspect(other) : select(other));
-      row.append(go, ` ${text}`); for (const t of tags) row.append(chip(t)); box.append(row);
+      row.append(go, ` ${text} `); for (const t of tags) row.append(chip(t)); box.append(row);
     }
   }
-  if ((p.sources || []).length) box.append(el('p', '', `Sources: ${p.sources.map((s) => `${s} · ${srcById.get(s)?.title || s}`).join('; ')}`));
+  if ((p.sources || []).length) {
+    const sp = el('p', ''); sp.append('Sources: ');
+    p.sources.forEach((s) => { sp.append(chip(s), ' '); });
+    box.append(sp);
+  }
   const used = new Set([...(p.specs || []).flatMap((r) => tagList(r[2])), ...Object.values(p.pieces || {}).flat().flatMap((r) => tagList(r[2])), ...joins.flatMap((j) => j[3])]);
   box.append(el('h3', '', 'What the tags mean'));
   for (const t of used) box.append(el('p', '', `${tagLabel(t)}: ${srcById.has(t) ? srcById.get(t).title : TAG_KEY[t]}`));
@@ -868,10 +1928,13 @@ function renderRecord() {
 function renderIsobar() {
   const bar = $('isobar');
   bar.hidden = !iso.part;
+  $('rowExplore').hidden = !!iso.part;
+  $('card').classList.toggle('inspecting', !!iso.part);
   if (!iso.part) return;
   const list = piecesOf.get(iso.part), N = stepsOf(iso.part).length;
   $('isoName').textContent = partById.get(iso.part).name;
   $('gPieces').hidden = list.length < 2;
+  $('bApart').hidden = !comesApart(iso.part);
   $('bAll').textContent = iso.focus ? `${iso.focus.userData.label} · ${list.indexOf(iso.focus) + 1}/${list.length}` : `All ${list.length}`;
   $('bApart').setAttribute('aria-pressed', String(iso.apart));
   $('bApart').disabled = !comesApart(iso.part);
@@ -884,41 +1947,39 @@ function renderIsobar() {
   if (!cap.hidden) { cap.textContent = `Step ${iso.step} of ${N}: ${stepsOf(iso.part)[iso.step - 1].say}. `; cap.append(...chips(DOCS.ORDER[iso.part].tag)); }
 }
 
-// ---------- The overlay: one leader line, drawn only while nothing moves ----------
+// ---------- Overlay leader line ----------
 const ov = { dirty: true, at: 0, shown: false };
 function hideOverlay() { $('leader').setAttribute('visibility', 'hidden'); $('leaderEnd').setAttribute('visibility', 'hidden'); ov.shown = false; }
-// A point on the sub-part's surface nearest the sheet (a ring's middle is empty space; a bolt ring ends on one bolt).
-function subPoint(sub, toX, toY) {
-  const r = canvas.getBoundingClientRect(), v = new V3(), m4 = new THREE.Matrix4();
-  let best = null, bd = Infinity;
-  const consider = (p) => { p.project(camera); const x = r.left + ((p.x + 1) / 2) * r.width, y = r.top + ((1 - p.y) / 2) * r.height, d = Math.hypot(x - toX, y - toY); if (d < bd && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) { bd = d; best = { x, y }; } };
-  for (const m of solids) {
-    if (m.userData.part !== iso.part || m.userData.sub !== sub || m.userData.piece.userData.ghost) continue;
-    if (m.isInstancedMesh) for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, m4); consider(v.setFromMatrixPosition(m4).applyMatrix4(m.matrixWorld)); }
-    else { const p = m.geometry.attributes.position, step = Math.max(1, Math.floor(p.count / 48)); for (let i = 0; i < p.count; i += step) consider(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld)); }
+function subPoint(sub) {
+  const r = canvas.getBoundingClientRect(), ins = insets();
+  for (let x = W - 3; x > 1; x -= 2) for (let y = ins.t + 1; y < H - ins.b; y += 2) {
+    const m = pixel(x, y);
+    if (m?.userData.sub === sub && m.userData.part === iso.part && pixel(x - 1, y) === m && pixel(x, y + 1) === m) return { x: r.left + x, y: r.top + y };
   }
-  return best;
+  return null;
 }
 function layoutOverlay() {
+  if (!record.isConnected || record.classList.contains('no-sheets') || !$('install').hidden) { ov.dirty = false; hideOverlay(); return; }
   ov.dirty = false;
-  const cards = [...document.querySelectorAll('.sheet')], card = cards.find((c) => c.dataset.sub === iso.hot) || cards[cards.length - 1];
-  if (!iso.part || !card) { hideOverlay(); return; }
+  const cards = [...document.querySelectorAll('.sheet')], card = cards.find((c) => c.dataset.sub === iso.hot) || cards[0];
+  if (!iso.part || !card || phone.matches) { hideOverlay(); return; }
   const cr = card.getBoundingClientRect();
-  if (cr.bottom < 0 || cr.top > innerHeight) { hideOverlay(); return; }
-  const sx = cr.left < W ? cr.left + 12 : cr.left, sy = cr.top + 14, p = subPoint(card.dataset.sub, sx, sy);
+  if (cr.top < document.querySelector('.rhead').getBoundingClientRect().bottom - 1 || cr.top > innerHeight - 20) { hideOverlay(); return; }
+  const sx = cr.left < W ? cr.left + 12 : cr.left, sy = cr.top + 14, p = subPoint(card.dataset.sub);
   if (!p) { hideOverlay(); return; }
   const l = $('leader'), e = $('leaderEnd');
-  l.setAttribute('x1', sx); l.setAttribute('y1', sy); l.setAttribute('x2', p.x); l.setAttribute('y2', p.y); e.setAttribute('cx', p.x); e.setAttribute('cy', p.y);
+  l.setAttribute('x1', sx); l.setAttribute('y1', sy); l.setAttribute('x2', p.x); l.setAttribute('y2', p.y);
+  e.setAttribute('cx', p.x); e.setAttribute('cy', p.y);
   l.setAttribute('visibility', 'visible'); e.setAttribute('visibility', 'visible'); ov.shown = true;
 }
-$('panel').addEventListener('scroll', () => { ov.dirty = true; hideOverlay(); });
+$('inspBody').addEventListener('scroll', () => { ov.dirty = true; hideOverlay(); });
 function describeView() {
   const side = ['front', 'front-right', 'right', 'back-right', 'back', 'back-left', 'left', 'front-left'][Math.round((((view.az + 90) % 360) + 360) % 360 / 45) % 8];
   const t = `Seen from the ${side}, ${Math.round(view.el)}° ${view.el >= 0 ? 'above' : 'below'}${iso.part ? `, inspecting ${partById.get(iso.part).name}` : ''}.`;
   if ($('viewDesc').textContent !== t) $('viewDesc').textContent = t;
 }
 
-// ---------- Links: the state lives in the address, so a view can be shared and Back works ----------
+// ---------- Deep links ----------
 function linkOf() {
   const kv = [];
   if (iso.part) {
@@ -928,23 +1989,33 @@ function linkOf() {
     if (iso.apart) kv.push(['apart', '1']);
     if (iso.step) kv.push(['step', String(iso.step)]);
   } else if (state.select) kv.push(['select', state.select]);
+  if (!iso.part && state.select && state.selPiece) kv.push(['piece', slug(state.selPiece.userData.label)]);
+  if (hiddenParts.size) kv.push(['hide', [...hiddenParts].join(',')]);
+  if (!state.plasma) kv.push(['plasma', '0']);
+  if (state.cut) kv.push(['cut', '1']);
+  if (iso.part && !iso.context) kv.push(['ghost', '0']);
+  if (iso.apart && iso.apartSpread !== 1) kv.push(['gap', iso.apartSpread.toFixed(1)]);
   if (state.explode) kv.push(['explode', state.spread.toFixed(1)]);
   if (homed) kv.push(['view', [((goal.az % 360) + 540) % 360 - 180, goal.el, goal.zoom, goal.target.x, goal.target.y, goal.target.z].map((v) => +v.toFixed(2)).join(',')]);
   kv.push(['theme', themeName()]);
   return `#${kv.map(([k, v]) => `${k}=${v}`).join('&')}`;
 }
 let linkKey = null, linkAt = 0;
-function writeLink() { // a new part or piece adds a history entry; anything else replaces the current one
+function writeLink() {
   const h = linkOf(), key = [iso.part, iso.focus?.userData.label, state.select].join('|');
   if (h === location.hash) return;
   if (linkKey !== null && key !== linkKey) history.pushState(null, '', h); else history.replaceState(null, '', h);
   linkKey = key;
 }
 function applyLink(hash) {
-  const q = new Map(hash.replace(/^#/, '').split('&').filter((kv) => kv.includes('=')).map((kv) => { const i = kv.indexOf('='); return [kv.slice(0, i), decodeURIComponent(kv.slice(i + 1))]; }));
+  const q = new URLSearchParams(hash.replace(/^#/, ''));
+  hiddenParts.clear(); for (const id of (q.get('hide') || '').split(',')) if (partById.has(id)) hiddenParts.add(id);
   if (q.has('theme')) setTheme(q.get('theme'));
-  if (q.has('explode') !== state.explode) setExplode(q.has('explode'));
-  if (q.has('explode')) setSpread(q.get('explode'));
+  setPlasma(q.get('plasma') !== '0');
+  state.cut = q.get('cut') === '1';
+  setExplode(q.has('explode'), false);
+  setGhost(q.get('ghost') !== '0');
+  if (q.has('explode')) { state.spread = clamp(+q.get('explode') || 1, 0.4, 2.5); $('sSpread').value = state.spread; $('oSpread').textContent = state.spread.toFixed(1) + '×'; if (!q.has('part')) frameParts(pieces, 1.08); }
   const part = q.get('part');
   if (part && partById.has(part)) {
     const list = piecesOf.get(part), w = q.get('piece');
@@ -953,42 +2024,45 @@ function applyLink(hash) {
     const subs = [...subsOf(part).keys()];
     iso.pins = (q.get('sheets') || '').split(',').filter(Boolean).map((s) => subs.find((x) => slug(x) === s)).filter(Boolean);
     if ((q.get('apart') === '1') !== iso.apart) setApart(q.get('apart') === '1');
-    if (q.has('step')) setStep(+q.get('step'));
+    if (iso.apart) { setSpread(+q.get('gap') || 1); setStep(+q.get('step') || null); }
     refreshLit(); renderRecord();
   } else {
     if (iso.part) endInspect();
-    select(q.get('select') || null);
+    const selected = q.get('select') || null;
+    select(selected, piecesOf.get(selected)?.find((p) => slug(p.userData.label) === q.get('piece')) || null);
   }
   const v = (q.get('view') || '').split(',').map(Number);
-  if (v.length === 6 && v.every(Number.isFinite)) { Object.assign(goal, { az: v[0], el: clamp(v[1], -85, 85), zoom: clamp(v[2], ZMIN, ZMAX) }); goal.target.set(v[3], v[4], v[5]); setTo(view, goal); glide = null; touched = true; }
+  if (v.length === 6 && v.every(Number.isFinite)) { Object.assign(goal, { az: v[0], el: clamp(v[1], -89.99, 89.99), zoom: clamp(v[2], ZMIN, ZMAX) }); goal.target.set(v[3], v[4], v[5]); setTo(view, goal); glide = null; touched = true; }
   linkKey = [iso.part, iso.focus?.userData.label, state.select].join('|');
   dirty = true;
 }
 addEventListener('popstate', () => applyLink(location.hash));
-$('bLink').onclick = async () => { writeLink(); try { await navigator.clipboard.writeText(location.href); announce('Link copied'); } catch { announce('The link is in the address bar'); } };
+function toast(msg) { announce(msg); $('notice').hidden = false; $('notice').textContent = msg; setTimeout(() => $('notice').hidden = true, 2200); }
+$('bLinkHere').onclick = async () => { writeLink(); try { await navigator.clipboard.writeText(location.href); toast('Link copied'); } catch { toast('Copy the link in the address bar'); } };
 
-// ---------- Pointer, wheel and keys ----------
+// ---------- Pointer, wheel, keys ----------
 const pointers = new Map();
 let drag = null, hoverAt = null;
 const local = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
-  canvas.setPointerCapture(e.pointerId);
+  if (rotating) $('bRotate').click();
+  stopGlide(); setHover(null); canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, local(e));
   const p = local(e);
-  drag = { x: p.x, y: p.y, x0: p.x, y0: p.y, moved: false, pan: e.button === 2 || e.shiftKey, pinch: pointers.size === 2 ? null : undefined };
+  drag = { x: p.x, y: p.y, x0: p.x, y0: p.y, moved: false, pan: panMode || e.button === 2 || e.shiftKey, pinch: pointers.size === 2 ? null : undefined };
 });
 canvas.addEventListener('pointermove', (e) => {
   const p = local(e);
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
-  if (drag && pointers.size === 2) { // two fingers: pinch to zoom
+  if (drag && pointers.size === 2) {
     const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
     if (drag.pinch) zoomAt(d / drag.pinch, (a.x + b.x) / 2, (a.y + b.y) / 2);
     drag.pinch = d; drag.moved = true; return;
   }
   if (drag) {
     const dx = p.x - drag.x, dy = p.y - drag.y;
-    if (Math.hypot(p.x - drag.x0, p.y - drag.y0) > (coarse ? 10 : 6)) drag.moved = true; // a tremor is still a click
+    if (Math.hypot(p.x - drag.x0, p.y - drag.y0) > (coarse ? 10 : 6)) drag.moved = true;
     if (drag.moved) { drag.pan ? panBy(dx, dy) : orbitBy(dx, dy); drag.x = p.x; drag.y = p.y; }
     return;
   }
@@ -1000,30 +2074,53 @@ canvas.addEventListener('pointerup', (e) => {
   if (pointers.size === 0) drag = null;
 });
 canvas.addEventListener('pointerleave', () => { hoverAt = null; setHover(null); });
-canvas.addEventListener('dblclick', (e) => { const h = pickAt(...Object.values(local(e))); if (h && !iso.part) inspect(h.mesh.userData.part, null); });
+canvas.addEventListener('dblclick', (e) => { const h = pickAt(...Object.values(local(e))); if (h && !iso.part) inspect(h.mesh.userData.part, null); else if (!h) $('bHome').click(); });
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); const p = local(e); zoomAt(Math.exp(-e.deltaY * 0.0015), p.x, p.y); }, { passive: false });
+let previewTimer;
 function setHover(hit) {
   const tip = $('tip');
   const next = hit ? { part: hit.mesh.userData.part, sub: hit.mesh.userData.sub } : null;
   if (JSON.stringify(next) !== JSON.stringify(state.hover)) { state.hover = next; refreshLit(); }
   tip.hidden = !hit;
-  if (hit && hoverAt) { tip.textContent = nameOf(hit); tip.style.left = `${hoverAt.x + 14}px`; tip.style.top = `${hoverAt.y + 14}px`; }
+  clearTimeout(previewTimer);
+  const area = $('preview');
+  if (area) {
+    area.replaceChildren(); ov.dirty = true;
+    if (next && !iso.pins.includes(next.sub)) previewTimer = setTimeout(() => {
+      if (!area.isConnected || !iso.part || drag) return;
+      const card = sheetCard(next.sub); card.querySelector('button').remove(); area.append(card); ov.dirty = true;
+    }, 240);
+  }
+  if (hit && hoverAt) { tip.textContent = nameOf(hit); tip.style.left = Math.min(hoverAt.x + 14, W - tip.offsetWidth - 5) + 'px'; tip.style.top = Math.min(hoverAt.y + 14, H - tip.offsetHeight - 5) + 'px'; }
 }
 function clickAt(p) {
   const hit = pickAt(p.x, p.y);
-  if (!hit) return; // a miss changes nothing
+  if (!hit) return;
   const m = hit.mesh, part = m.userData.part, pc = m.userData.piece;
   if (!iso.part) { select(part, pc); return; }
   if (part !== iso.part) return;
-  if (!iso.focus && piecesOf.get(part).length > 1) setFocus(pc); // with every piece shown, a click picks a piece
+  if (!iso.focus && piecesOf.get(part).length > 1) setFocus(pc);
   else keep(m.userData.sub);
 }
 const typing = () => /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range';
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { e.preventDefault(); back(); return; }
+  if ($('dialog').open) return;
+  if (e.key === 'Escape' && (!$('looks').hidden || !$('viewMenu').hidden)) {
+    if (!$('looks').hidden) $('bLook').click(); else $('bViews').click(); return;
+  }
+  if (e.key === 'Escape') { e.preventDefault(); if (document.activeElement === $('search')) { $('search').value = ''; renderList(); canvas.focus(); } else back(); return; }
   if (typing() || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key, done = () => e.preventDefault();
-  if (k === '/') { done(); $('search').focus(); }
+  if (!shortcuts && /^[a-z]$/i.test(k)) return;
+  if (k === '/') { done(); $('bFind').click(); }
+  else if (/^[1-4]$/.test(k)) preset(['iso', 'front', 'right', 'top'][+k - 1]);
+  else if (k.toLowerCase() === 'f') { const hide = !app.classList.contains('fold-insp'); fold('top', hide); fold('insp', hide); }
+  else if (k.toLowerCase() === 'c' && !iso.part) $('bCut').click();
+  else if (k.toLowerCase() === 'o') $('bOrbit').click();
+  else if (k.toLowerCase() === 'v') $('bVoice').click();
+  else if (k.toLowerCase() === 'x') $('bHand').click();
+  else if (k.toLowerCase() === 'r') $('bAxis').click();
+  else if (k.toLowerCase() === 'p' && !iso.part && !$('plasmaSwitch').hidden) $('plasmaSwitch').click();
   else if (k === 'e' || k === 'E') setExplode(!state.explode);
   else if (k === '[' || k === ']') setSpread((iso.apart ? iso.apartSpread : state.spread) + (k === ']' ? 0.2 : -0.2));
   else if ((k === 'i' || k === 'I') && state.select && !iso.part) inspect(state.select, null);
@@ -1031,7 +2128,7 @@ addEventListener('keydown', (e) => {
   else if (k === ',' || k === '.') stepPiece(k === '.' ? 1 : -1);
   else if ((k === 'g' || k === 'G') && iso.part) setGhost(!iso.context);
   else if (k === 'Backspace' && iso.history.length) { const h = iso.history.pop(); inspect(h.part, h.focus, { back: true }); done(); }
-  else if (k === '0') homeView();
+  else if (k === '0') $('bHome').click();
   else if (k === '+' || k === '=') zoomAt(1.25);
   else if (k === '-') zoomAt(0.8);
   else if (k.startsWith('Arrow') && (document.activeElement === canvas || document.activeElement === document.body)) {
@@ -1039,6 +2136,11 @@ addEventListener('keydown', (e) => {
     e.shiftKey ? panBy(d[0] * 30, d[1] * 30) : orbitBy(d[0] * 25, -d[1] * 25);
   }
 });
+phone.addEventListener('change', () => { if (!phone.matches) collapsePanel(); });
+function collapsePanel() { if (phone.matches) window.scrollTo(0, 0); }
+$('bCut').onclick = () => setMode(state.cut && !state.explode ? 'full' : 'cut');
+$('bZoomIn').onclick = () => zoomAt(1.25);
+$('bZoomOut').onclick = () => zoomAt(0.8);
 $('bExplode').onclick = () => setExplode(!state.explode);
 $('sSpread').oninput = (e) => setSpread(e.target.value);
 $('sApart').oninput = (e) => setSpread(e.target.value);
@@ -1053,44 +2155,42 @@ $('bStepNext').onclick = () => stepBy(1);
 $('bGhost').onclick = () => setGhost(!iso.context);
 $('bDone').onclick = () => endInspect();
 $('search').oninput = () => renderList();
-$('bSheet').onclick = () => { const open = $('panel').classList.toggle('open'); $('bSheet').setAttribute('aria-expanded', String(open)); $('bSheet').textContent = open ? 'Show less' : 'Show more'; ov.dirty = true; };
 
-// ---------- Size, draw, animate (only when something changes) ----------
+// ---------- Size, draw, animate ----------
 function resize() {
-  W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight); dpr = Math.min(2, devicePixelRatio || 1);
+  W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight); dpr = Math.max(1.5, Math.min(2, devicePixelRatio || 1));
   U.uDpr.value = dpr;
   if (renderer) {
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
     rtInk.setSize(W * dpr, H * dpr); rtColor.setSize(W * dpr, H * dpr);
     post.uniforms.uTexel.value.set(1 / (W * dpr), 1 / (H * dpr));
   }
-  // The first view waits for room: a hidden or tiny view would frame home far off to one side.
-  if (!touched && W > 50 && H > 50) { homeView(true); homed = true; }
+  if (W > 50 && H > 50) { if (iso.part) frameIsolated(); else if (!touched) homeView(true); homed = true; }
   dirty = true; ov.dirty = true;
 }
-let lastCalls = 0, lastTris = 0;
 function draw() {
-  const hidePlasma = (state.explode || iso.apart) && iso.part !== 'plasma';
-  // The ink pass: normals, lit state and ids of what is solid; a ghost has no outline.
-  for (const m of solids) { const pc = m.userData.piece; m.material = INK; m.visible = pc.visible && !pc.userData.ghost && !(hidePlasma && m.userData.part === 'plasma'); }
+  axes(); pickBuffer = null;
+  const pt = new V3(0, 0, -2.25).project(camera);
+  U.uFloor.value.set((pt.x + 1) * W / 2, (pt.y + 1) * H / 2, 9.2 * ppwNow(), iso.part || state.explode || view.el < 5 ? 0 : Math.sin(view.el * DEG));
+  for (const m of solids) { const pc = m.userData.piece; m.material = INK; m.visible = shownMesh(m) && pc.visible && !pc.userData.ghost; }
   renderer.setRenderTarget(rtInk); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
-  // The colour pass: the solid parts in their materials, the context as an x-ray ghost without its fasteners.
   for (const m of solids) {
     const pc = m.userData.piece;
-    m.visible = pc.visible && !(pc.userData.ghost && FINE.has(m.userData.tone)) && !(hidePlasma && m.userData.part === 'plasma');
+    m.visible = shownMesh(m) && pc.visible && !(pc.userData.ghost && FINE.has(m.userData.tone));
     m.material = pc.userData.ghost ? GHOST : m.userData.colorMat;
   }
-  renderer.setRenderTarget(rtColor); renderer.setClearColor(U.uPaper.value, 1); renderer.clear(); renderer.render(scene, camera);
+  renderer.setRenderTarget(rtColor); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, camera);
   lastCalls = renderer.info.render.calls; lastTris = renderer.info.render.triangles;
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }
 let lastT = now();
 function frame() {
   requestAnimationFrame(frame);
-  const t = now(), dt = Math.min(0.05, t - lastT);
-  lastT = t;
+  const t = now(), dt = Math.min(0.05, t - lastT); lastT = t;
+  if (holo && !reduce.matches) { U.uTime.value = t; dirty = true; }
+  if (rotating && !drag && !glide) turn(dt * 14, 0);
   if (t - linkAt > 0.3) { linkAt = t; writeLink(); }
-  if (!renderer || W < 2) return;
+  if (!renderer || W < 2) { if (!$('install').hidden) ov.dirty = false; return; }
   let active = false, moving = false;
   const k = reduce.matches ? 1 : 1 - Math.exp(-dt * 14);
   if (glide) {
@@ -1129,39 +2229,37 @@ function frame() {
       });
     }
   }
-  // The overlay hides the moment anything moves and is laid out again once everything has stopped.
   if (active || moving) { if (ov.shown) hideOverlay(); ov.dirty = true; ov.at = t; }
   else { if (ov.dirty && t - ov.at > 0.12) layoutOverlay(); describeView(); }
   if (hoverAt && !drag && !active) { const h = pickAt(hoverAt.x, hoverAt.y); setHover(h); hoverAt = null; }
   if (!active && !moving && !dirty) return;
   dirty = false;
-  // Lines inside a part fade as the view zooms out (full from twice the home zoom inward).
-  post.uniforms.uDetail.value = 0.45 + 0.55 * clamp((view.zoom / home.zoom - 1), 0, 1);
+  post.uniforms.uDetail.value = (THEMES[activeTheme].lineFar || 0.45) + (1 - (THEMES[activeTheme].lineFar || 0.45)) * clamp((view.zoom / home.zoom - 1), 0, 1);
   placeCamera();
   draw();
   hasDrawn = true;
 }
 
 // ---------- Start ----------
-setTheme(SHIPPED.includes(themeName()) ? themeName() : SHIPPED[0]);
+setTheme(activeTheme);
+initWorkspace();
 renderList(); renderRecord(); renderIsobar();
 if (renderer) { new ResizeObserver(() => resize()).observe(stage); resize(); }
 if (location.hash.length > 1) applyLink(location.hash);
 requestAnimationFrame(frame);
 
-// ---------- The test API: what the check suites drive and read (never what the page itself depends on) ----------
+// ---------- Test API ----------
 const toClient = (p) => { const r = canvas.getBoundingClientRect(), q = p.clone().project(camera); return [r.left + ((q.x + 1) / 2) * r.width, r.top + ((1 - q.y) / 2) * r.height]; };
 window.__app = {
-  // Still: nothing glides or moves, the overlay is laid out and the address says what is on screen.
-  ready: () => hasDrawn, still: () => !glide && !ov.dirty && location.hash === linkOf(), state, iso, view, goal, home, docs: DOCS, pieces, piecesOf,
+  ready: () => hasDrawn, still: () => !glide && !ov.dirty && location.hash === linkOf(),
+  state, iso, view, goal, home, docs: DOCS, joints: JOINTS_DATA, pieces, piecesOf,
   select, inspect, endInspect, setFocus, stepPiece, setExplode, setSpread, setApart, setStep, stepBy, setGhost, keep, unkeep, back, setTheme, homeView,
   linkOf, applyLink, boxOfPart, insets, toVerify, shipped: SHIPPED, sheetKey, phone: () => phone.matches,
-  renderInfo: () => ({ calls: lastCalls, triangles: lastTris }),
+  openInstall, closeInstall, setMode, setPlasma,
   divBaseUpper: dev.divBaseUpper,
-  // Where a part (or one piece) is on the page, as client px: [x, y] of its box's centre, for clicks in scenarios.
+  renderInfo: () => ({ calls: lastCalls, triangles: lastTris }),
   screenPointOf: (part, i = 0) => toClient((iso.part ? boxOfPiece(piecesOf.get(part)[i]) : piecesOf.get(part)[i].userData.restBox).getCenter(new V3())),
-  screenRectOf: (part) => { const b = boxOfPart(part), xs = [], ys = []; for (let i = 0; i < 8; i++) { const [x, y] = toClient(new V3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)); xs.push(x); ys.push(y); } return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }; },
-  // What is drawn under a point of the page: its part, sub-part and piece.
+  screenRectOf: projectedRect,
   pickAt: (x, y) => { const r = canvas.getBoundingClientRect(), h = pickAt(x - r.left, y - r.top, true); return h ? { part: h.mesh.userData.part, sub: h.mesh.userData.sub, piece: h.mesh.userData.piece.userData.label, inst: h.inst } : null; },
 };
 </script>

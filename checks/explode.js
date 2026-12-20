@@ -7,6 +7,6 @@ ok(inside(whole(), freeRect()), `the exploded machine is framed ${fmt(whole())} 
 A.setSpread(2.5); await settle();
 ok(inside(whole(), freeRect()), `at the widest spread it still is ${fmt(whole())}`);
 A.setSpread(1.6);
-A.setTheme('blueprint', { unshipped: true }); await settle();
-ok(document.documentElement.className === 't-blueprint' && localStorage.getItem('anatomy-theme') !== 'blueprint', 'the unshipped Blueprint theme draws, and is not saved as a choice');
+A.setTheme('blueprint'); await settle();
+ok(document.documentElement.dataset.theme === 'blueprint' && document.documentElement.classList.contains('blueprint'), 'the shipped Blueprint theme draws in exploded view');
 return out;

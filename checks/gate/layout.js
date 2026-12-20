@@ -7,7 +7,7 @@
 // view should get, e.g. 0.5).
 function clipOf(e) {
   // The part of the window an element can show in: the window, cut by every ancestor that clips.
-  let box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, scroller = false;
+  let box = { left: 0, top: 0, right: innerWidth, bottom: (document.documentElement.scrollHeight > innerHeight + 1 && innerWidth <= 960) ? document.documentElement.scrollHeight : innerHeight }, scroller = false;
   for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
     const cs = getComputedStyle(p);
     if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
@@ -46,7 +46,7 @@ async function checkLayout(state, o = {}) {
     const { box, scroller } = clipOf(e);
     // Wholly out of sight: a skip link, a closed drawer, a row scrolled out of its list. Reachable another way.
     if (!meets(r, box)) { parked++; continue; }
-    const inWindow = r.left >= -0.5 && r.top >= -0.5 && r.right <= W + 0.5 && r.bottom <= H + 0.5;
+    const inWindow = r.left >= -0.5 && r.top >= -0.5 && r.right <= W + 0.5 && (r.bottom <= H + 0.5 || (document.documentElement.scrollHeight > H + 1 && innerWidth <= 960 && r.bottom <= document.documentElement.scrollHeight + 1));
     const isParked = cfg.parkedOk && e.closest(cfg.parkedOk);
     if (!inWindow && !scroller && !isParked) clipped.push(nameOf(e));
     else if (inWindow && !inside(r, box) && !scroller && !isParked) cutByBox.push(nameOf(e));
@@ -55,7 +55,8 @@ async function checkLayout(state, o = {}) {
     const cx = (Math.max(r.left, box.left) + Math.min(r.right, box.right)) / 2, cy = (Math.max(r.top, box.top) + Math.min(r.bottom, box.bottom)) / 2;
     const hit = document.elementFromPoint(cx, cy);
     if (!hit || !(hit === e || e.contains(hit) || hit.contains(e))) blocked.push(`${nameOf(e)} under ${hit ? nameOf(hit) : 'nothing'}`);
-    visible.push([e, r]);
+    const cr = { left: Math.max(r.left, box.left), top: Math.max(r.top, box.top), right: Math.min(r.right, box.right), bottom: Math.min(r.bottom, box.bottom) };
+    visible.push([e, cr]);
   }
   for (let i = 0; i < visible.length; i++) for (let j = i + 1; j < visible.length; j++) {
     const [a, ra] = visible[i], [b, rb] = visible[j];

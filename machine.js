@@ -455,7 +455,7 @@
     // ---------- Piece / sub-part builders ----------
     function piece(part, parent, o = {}) {
       const g = new THREE.Group();
-      Object.assign(g.userData, { part, label: o.label || null, apart: o.apart || V(0, 0, 0), detach: o.detach || V(0, 0, 0) });
+      Object.assign(g.userData, { part, label: o.label || null, front: !!o.front, apart: o.apart || V(0, 0, 0), detach: o.detach || V(0, 0, 0) });
       parent.add(g);
       pieces.push(g);
       return g;
@@ -660,12 +660,16 @@
 
         const span = half === 'A' ? `${a0}°–${a1}°` : `${b0}°–${a0}°`;
         const halfLabel = `Module ${mod}, half ${half} (${span})`;
+        // Home camera sits at az = -56° (Module 1 half B / Module 5 half A face it; Module 1 half A wraps toward +y).
+        const isFront = k === 0;
+        const isPvFront = k === 0 || (k === 4 && half === 'A');
 
         // 5 non-planar + 2 planar coils
         for (const cd of coilData) {
           const outDir = cd.rad.clone();
           const cp = piece(cd.id, hg, {
             label: halfLabel,
+            front: isFront,
             apart: outDir.clone().multiplyScalar(cd.isPlanar ? 2.8 : 1.9),
             detach: outDir.clone().multiplyScalar(1.2),
           });
@@ -676,20 +680,20 @@
         // Inter-coil supports (fixed struts)
         const icp = piece('interCoil', hg, {
           label: halfLabel,
+          front: isFront,
           apart: V(1.3, 0, 0.3),
           detach: V(0.8, 0, 0.2),
         });
         add(icp, interCoilMerged, 'steel', { sub: 'Lateral support struts' });
 
-        // Plasma vessel (cutaway: skip Module 1 so divertor & plasma show clearly at home)
-        if (k !== 0) {
-          const pvp = piece('plasmaVessel', hg, {
-            label: halfLabel,
-            apart: V(0.75, 0, 0),
-            detach: V(0.5, 0, 0),
-          });
-          add(pvp, pvHalfGeom, 'steel', { sub: 'Vessel half-module' });
-        }
+        // Plasma vessel (all 10 half-modules drawn; front pieces hide in Cutaway to expose divertor & plasma)
+        const pvp = piece('plasmaVessel', hg, {
+          label: halfLabel,
+          front: isPvFront,
+          apart: V(0.75, 0, 0),
+          detach: V(0.5, 0, 0),
+        });
+        add(pvp, pvHalfGeom, 'steel', { sub: 'Vessel half-module' });
 
         // Island divertor unit (10 total: upper in one half, lower in the flipped half)
         const isUpper = half === 'A' ? divBaseUpper : !divBaseUpper;
@@ -709,6 +713,7 @@
         const portDeg = half === 'A' ? a0 + D.port.phiDeg : (a0 - D.port.phiDeg + 360) % 360;
         const pp = piece('ports', hg, {
           label: `Module ${mod}, half ${half} port at ${portDeg}°`,
+          front: isFront,
           apart: portRDir.clone().multiplyScalar(2.9),
           detach: portRDir.clone().multiplyScalar(1.1),
         });
@@ -718,6 +723,7 @@
 
         const cpv = piece('portCovers', hg, {
           label: `Module ${mod}, half ${half} cover at ${portDeg}°`,
+          front: isFront,
           apart: portRDir.clone().multiplyScalar(4.1),
           detach: portRDir.clone().multiplyScalar(1.4),
         });

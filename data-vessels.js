@@ -52,7 +52,6 @@
     },
     {
       id: 'plasmaVessel', name: 'Plasma vessel', group: 'cryostat', basis: 'assumed', count: 10,
-      countNote: 'The plasma vessel spans all 10 half-modules; 8 half-modules are drawn (Module 1 is left open as a cutaway) so the island divertor and plasma are visible at home.',
       sources: ['S10', 'S26'],
       what: 'The non-axisymmetric inner vacuum vessel that closely follows the twisting bean-to-triangle plasma boundary, separating ultra-high vacuum plasma operation from the cryogenic magnet space.',
       specs: [
@@ -62,7 +61,7 @@
         ['Drawn offset from plasma', '0.19 m normal offset (schematic)', 'assumed'],
         ['As-built CAD offset map', null, 'awaiting'],
       ],
-      know: 'The plasma vessel is supported independently from the superconducting magnet system so warm-to-cold differential expansion is absorbed by port bellows.',
+      know: 'All 10 half-modules are drawn assembled. Switch on Cutaway (C) to open the front half-modules and see the island divertor and plasma inside. The plasma vessel is supported independently from the superconducting magnet system so warm-to-cold differential expansion is absorbed by port bellows.',
       connects: ['ports', 'divertor'],
     },
     {

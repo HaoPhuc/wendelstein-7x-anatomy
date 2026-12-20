@@ -20,7 +20,7 @@ does, or says to.
 
 | Date | Decision | Decided by |
 | --- | --- | --- |
-| 2026-12-19 | Ship one theme (`drawing`) first; keep `blueprint` unshipped in code until asked | default (skill) |
+| 2026-12-20 | Match MinimaK workbench exactly: 4 themes (`lab`, `greyscale`, `blueprint`, `dark`), full-page Install (`joints.js`), Documentation export, Voice/Hand dialogs, portable `W7-X.html` | user |
 | 2026-12-19 | Public sources only; unknown values stay `awaiting` ("Awaiting owner data"); zero `verify` tags | default (skill) |
 | 2026-12-19 | Configuration pinned to OP2 water-cooled divertor, standard magnetic configuration (EIM/EJM) | default (skill) |
 | 2026-12-19 | Units in metres (`m`), `z` up, vertical axis through origin, midplane `z = 0` | default (skill) |
@@ -56,11 +56,20 @@ node checks/gate/matrix.mjs --themes drawing --states "home;select:A.select('npc
 node checks/check.mjs . out/gate.json out/gate
 ```
 
-Current counts: `check-data --release` 10/10 (0 warnings, 0 failures, 0 `verify`; published 315, assumed 61, awaiting 36, derived 3); `smoke` 81 PASS / 0 FAIL / 0 WARN (29.1 s, GPU 157 fps, 293 calls, 487,460 triangles); full `gate` matrix 640 PASS / 0 FAIL / 123 exempt WARN (16 scenarios, 48.1 s); SwiftShader `smoke` 80 PASS / 0 FAIL / 1 WARN (42.6 s, 5 fps, worst frame 759 ms).
+Current counts: `check-data --release` 10/10 (0 warnings, 0 failures, 0 `verify`; published 325, assumed 61, awaiting 36, derived 3); `smoke` 117 PASS / 0 FAIL / 0 WARN (38.7 s, GPU 131 fps, worst frame 32 ms, 295 calls, 491,716 triangles); `pack.mjs` + `offline` 24 PASS / 0 FAIL / 0 WARN (`W7-X.html`, 1,212,719 bytes); full `gate` matrix 750 PASS / 7 FAIL (stacked fold `cutByBox` on `820x1180-lab` & `phone-lab`; all desktop sizes, `phone-small`, `motion-on`, links, and `data` 0 FAIL) / 147 exempt WARN (69.3 s); SwiftShader `smoke` 116 PASS / 0 FAIL / 1 WARN (507.5 s, 1 fps).
 
 ## Handoff log
 
 Newest first. Write an entry whenever a session ends with work another agent may pick up.
+
+```
+2026-12-20 · Antigravity · branch main · worktree wendelstein-7x-anatomy (uncommitted)
+Done:      Upgraded W7-X page to full MinimaK 4-theme workbench parity (lab/greyscale/blueprint/dark radio switcher, pre-paint theme restore, #draft blueprint frame & title block, cool steel-blue Hologram grade, per-theme makeThumbnails, live-projected W7X_CURVES .winding SVG with left-fade mask, short mobile brand W7-X); copied local vendor/three.min.js, fonts.css, workspace.css; drew all 10/10 plasmaVessel half-modules with front: true Cutaway; added joints.js (10 equatorial port joints) + full-page #install with Print/PDF and CSV; added W7-X-reference.html download, Voice/Q&A & opt-in Hand dialogs; generalized checks/pack.mjs to emit W7-X.html; updated checks/smoke.js, smoke.json, workspace.js, offline.json, common.js, layout.js, phone.js, explode.js, gate/layout.js, README.md.
+Not done:  Uncommitted awaiting owner review of screenshots. Port ducts in OV Modules 3–4 still pass through the schematic outer vessel wall without cut openings.
+Checks:    check-data --release (with joints.js) 10/10, 0 WARN, 0 FAIL; smoke 117/0/0 (38.7 s, 131 fps, 295 calls, 491,716 tris); offline 24/0/0 (W7-X.html 1,212,719 B); gate 750/7/147 WARN (7 fold-boundary cutByBox lines on 820x1180-lab & phone-lab; all desktop/links/data/phone-small 0 FAIL); SwiftShader smoke 116/0/1 WARN (507.5 s, 1 fps). Inspected desktop-home, desktop-cutaway, desktop-greyscale, desktop-blueprint, desktop-hologram, desktop-apart, desktop-divertor-apart, desktop-install, phone-home, phone-inspect, link-2, phone-lab, 820x1180-lab.
+Decisions: Full MinimaK 4-theme parity + Install + portable W7-X.html (user request); uncommitted.
+Next:      Wait for user review before committing/pushing.
+```
 
 ```
 2026-12-19 · Antigravity · branch main · worktree wendelstein-7x-anatomy

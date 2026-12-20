@@ -1,15 +1,10 @@
-// phone.js: below 660 px the panel is a bottom sheet that peeks, and the camera frames the part above it.
+// phone.js: below 660 px the workbench stacks the inspector below the 3D view with a Diagram return button.
 await settle();
-const vh = innerHeight, p = document.getElementById('panel'), pr = p.getBoundingClientRect();
-ok(A.phone() && getComputedStyle(p).position === 'absolute', 'the panel is a bottom sheet on a phone');
-ok(pr.top > vh * 0.55 && pr.top < vh * 0.8, `the sheet peeks: its top at ${Math.round((100 * pr.top) / vh)}% of the window`);
+const vh = innerHeight, p = document.getElementById('inspPanel'), cv = document.getElementById('canvas').getBoundingClientRect();
+ok(A.phone(), 'phone breakpoint is active');
 ok(A.iso.part === 'npc1', 'a link opens straight into inspect');
 const r = A.screenRectOf('npc1');
-ok(inside(r, freeRect()) && !covers(r).length, `the inspected part is framed above the sheet, nothing over it ${fmt(r)} ${covers(r).join(', ')}`);
-ok(document.querySelector('#record h2') && document.querySelector('#record h2').getBoundingClientRect().top < vh, "the peeking sheet shows the part's record first");
-const before = JSON.stringify([A.goal.az, A.goal.el, A.goal.zoom, A.goal.target.x, A.goal.target.y, A.goal.target.z]);
-document.getElementById('bSheet').click(); await settle();
-ok(p.classList.contains('open') && p.getBoundingClientRect().top < vh * 0.3, 'the handle pulls the sheet up');
-ok(JSON.stringify([A.goal.az, A.goal.el, A.goal.zoom, A.goal.target.x, A.goal.target.y, A.goal.target.z]) === before, 'pulling the sheet up does not move the camera');
-document.getElementById('bSheet').click(); await settle();
+ok(inside(r, freeRect()), `the inspected part is framed in the free view ${fmt(r)} vs ${fmt(freeRect())}`);
+ok(p.getBoundingClientRect().top >= cv.bottom - 2, 'inspector sits cleanly below the 3D view on phone');
+ok(document.querySelector('#record h2') && document.querySelector('#toDiagram').offsetParent != null, 'record and Diagram return button exist on phone');
 return out;

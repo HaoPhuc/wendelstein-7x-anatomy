@@ -17,21 +17,35 @@
     { "js": "return (!__app.state.select ? 'PASS' : 'FAIL') + ' Esc 5 clears the selection'" },
     { "jsFile": ["common.js", "layout.js"] },
     { "shot": "desktop-home" },
-    { "js": "__app.inspect('npc1'); await new Promise(r => { const f = () => (__app.still() ? r() : requestAnimationFrame(f)); f(); }); return 'PASS settled npc1';" },
+    { "js": "__app.setMode('cut'); __app.homeView(true); await new Promise(r => { const f = () => (__app.still() ? r() : requestAnimationFrame(f)); f(); }); return 'PASS cutaway';" },
+    { "shot": "desktop-cutaway" },
+    { "js": "__app.setMode('full'); __app.setTheme('greyscale'); await new Promise(r => { const f = () => (__app.still() ? r() : requestAnimationFrame(f)); f(); }); return 'PASS greyscale';" },
+    { "shot": "desktop-greyscale" },
+    { "js": "__app.setTheme('blueprint'); await new Promise(r => { const f = () => (__app.still() ? r() : requestAnimationFrame(f)); f(); }); return 'PASS blueprint';" },
+    { "shot": "desktop-blueprint" },
+    { "js": "__app.setTheme('dark'); await new Promise(r => { const f = () => (__app.still() ? r() : requestAnimationFrame(f)); f(); }); return 'PASS hologram';" },
+    { "shot": "desktop-hologram" },
+    { "js": "__app.setTheme('lab'); __app.inspect('npc1'); await new Promise(r => { const f = () => (__app.still() ? r() : requestAnimationFrame(f)); f(); }); return 'PASS settled npc1';" },
     { "shot": "desktop-npc1" },
     { "js": "__app.inspect('divertor'); __app.setApart(true); await new Promise(r => { const f = () => (__app.still() ? r() : requestAnimationFrame(f)); f(); }); return 'PASS settled divertor apart';" },
-    { "shot": "desktop-divertor-apart" }
+    { "shot": "desktop-divertor-apart" },
+    { "js": "__app.endInspect(); __app.select(null); __app.openInstall(); return 'PASS install';" },
+    { "shot": "desktop-install" },
+    { "js": "__app.closeInstall(); return 'PASS close install';" },
+    { "jsFile": ["common.js", "workspace.js"] }
   ] },
   { "name": "exploded-link", "w": 1280, "h": 800, "reduced": true, "hash": "#explode=1.6", "steps": [
     { "jsFile": ["common.js", "explode.js"] },
     { "shot": "drawing-exploded" }
   ] },
+  { "name": "phone-home", "w": 390, "h": 844, "dpr": 2, "mobile": true, "reduced": true, "steps": [
+    { "jsFile": ["common.js", "layout.js"] },
+    { "shot": "phone-home" }
+  ] },
   { "name": "phone", "w": 390, "h": 844, "dpr": 2, "mobile": true, "reduced": true, "hash": "#part=npc1", "steps": [
     { "jsFile": ["common.js", "layout.js"] },
     { "jsFile": ["common.js", "phone.js"] },
-    { "shot": "phone-inspect" },
-    { "js": "document.getElementById('bSheet').click();" },
-    { "shot": "phone-sheet-open" }
+    { "shot": "phone-inspect" }
   ] },
   { "name": "tablet", "w": 820, "h": 1180, "mobile": true, "reduced": true, "steps": [
     { "jsFile": ["common.js", "layout.js"] }
