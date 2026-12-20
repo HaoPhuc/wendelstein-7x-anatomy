@@ -1,6 +1,6 @@
 // Layout checks for one state of the page: run after common.js, e.g.
 //   "js": "await settled(); await checkLayout('home'); A.inspect('tf'); await settled(); await checkLayout('inspect tf'); return finish();"
-// It changes nothing on the page (no scrolling), so a screenshot taken after it shows the same state.
+// On stacked layouts the pointer test scrolls to off-screen controls and restores the original position.
 // Config (window.__checkConfig): controls (selector), view (selector of the 3D view's box), minTextPx (12),
 // smallTextOk (selector allowed under it), overlapOk (selector allowed to overlap), parkedOk (selector of drawers
 // or peeking sheets whose controls may sit partly off the window), minViewShare (desktop share of the window the
@@ -53,7 +53,18 @@ async function checkLayout(state, o = {}) {
     // A label that does not fit its own box (drawn past it or hidden by overflow) reads as a bug to the owner.
     if (getComputedStyle(e).display !== 'inline' && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1) cut.push(nameOf(e));
     const cx = (Math.max(r.left, box.left) + Math.min(r.right, box.right)) / 2, cy = (Math.max(r.top, box.top) + Math.min(r.bottom, box.bottom)) / 2;
-    const hit = document.elementFromPoint(cx, cy);
+    // On stacked layouts the inspector extends below the viewport. Test those controls
+    // at their actual screen coordinates, then restore the diagram for the next check.
+    let hit;
+    if (cy >= H && W <= 960 && document.documentElement.scrollHeight > H) {
+      const start = scrollY;
+      try {
+        window.scrollTo({ top: start + cy - H / 2, behavior: 'instant' });
+        hit = document.elementFromPoint(cx, cy + start - scrollY);
+      } finally {
+        window.scrollTo({ top: start, behavior: 'instant' });
+      }
+    } else hit = document.elementFromPoint(cx, cy);
     if (!hit || !(hit === e || e.contains(hit) || hit.contains(e))) blocked.push(`${nameOf(e)} under ${hit ? nameOf(hit) : 'nothing'}`);
     const cr = { left: Math.max(r.left, box.left), top: Math.max(r.top, box.top), right: Math.min(r.right, box.right), bottom: Math.min(r.bottom, box.bottom) };
     visible.push([e, cr]);

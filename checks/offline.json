@@ -11,6 +11,7 @@
         { "js": "return document.querySelectorAll('script[src]').length===0?'PASS no external scripts':'FAIL external dependency'" },
         { "jsFile": ["common.js", "workspace.js"] }
       ]
-    }
+    },
+    { "name": "offline-vessel", "w": 1280, "h": 800, "reduced": true, "steps": [{ "jsFile": ["common.js", "vessel.js"] }] }
   ]
 }
