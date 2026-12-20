@@ -38,6 +38,12 @@
     { "jsFile": ["common.js", "explode.js"] },
     { "shot": "drawing-exploded" }
   ] },
+  { "name": "outer-vessel", "w": 1280, "h": 800, "hash": "#theme=dark", "reduced": true, "steps": [
+    { "jsFile": ["common.js", "vessel.js"] },
+    { "shot": "outer-vessel-hidden" },
+    { "keys": ["h"] },
+    { "js": "return document.getElementById('bOuterVessel').getAttribute('aria-pressed')==='true'?'PASS H restores the vessel':'FAIL H shortcut'" }
+  ] },
   { "name": "phone-home", "w": 390, "h": 844, "dpr": 2, "mobile": true, "reduced": true, "steps": [
     { "jsFile": ["common.js", "layout.js"] },
     { "shot": "phone-home" }

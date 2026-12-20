@@ -20,6 +20,7 @@ does, or says to.
 
 | Date | Decision | Decided by |
 | --- | --- | --- |
+| 2026-12-20 | Offer a reversible control to hide the cryostat outer vessel for structural study | user |
 | 2026-12-20 | Match MinimaK workbench exactly: 4 themes (`lab`, `greyscale`, `blueprint`, `dark`), full-page Install (`joints.js`), Documentation export, Voice/Hand dialogs, portable `W7-X.html` | user |
 | 2026-12-19 | Public sources only; unknown values stay `awaiting` ("Awaiting owner data"); zero `verify` tags | default (skill) |
 | 2026-12-19 | Configuration pinned to OP2 water-cooled divertor, standard magnetic configuration (EIM/EJM) | default (skill) |
@@ -50,17 +51,24 @@ Edge; no packages. The page's test API is `window.__app`, its data `window.MACHI
 npx --yes http-server . -p 8080   # or: python -m http.server 8080
 
 # run checks one at a time, never while editing
-node checks/check-data.mjs data-sources.js data-magnets.js data-vessels.js --inventory out/inventory.json --cite-file index.html --release
+node checks/check-data.mjs data-sources.js data-magnets.js data-vessels.js joints.js --inventory out/inventory.json --cite-file index.html --release
 node checks/check.mjs . checks/smoke.json out/smoke
-node checks/gate/matrix.mjs --themes drawing --states "home;select:A.select('npc1');inspect:A.inspect('portCovers');apart:A.setApart(true);step:A.setStep(2)" --links "#part=npc1;#part=portCovers&apart=1&step=2;#part=divertor&apart=1" > out/gate.json
+node checks/pack.mjs
+node checks/check.mjs . checks/offline.json out/offline
+node checks/gate/matrix.mjs --themes lab --states "home;cut:A.setMode('cut');select:A.select('npc1');inspect:A.inspect('portCovers');apart:A.setApart(true);step:A.setStep(2)" --links "#part=npc1;#part=portCovers&apart=1&step=2;#part=divertor&apart=1;#hide=outerVessel&theme=dark" --exempt checks/gate/exempt.json > out/gate.json
 node checks/check.mjs . out/gate.json out/gate
 ```
 
-Current counts: `check-data --release` 10/10 (0 warnings, 0 failures, 0 `verify`; published 325, assumed 61, awaiting 36, derived 3); `smoke` 117 PASS / 0 FAIL / 0 WARN (38.7 s, GPU 131 fps, worst frame 32 ms, 295 calls, 491,716 triangles); `pack.mjs` + `offline` 24 PASS / 0 FAIL / 0 WARN (`W7-X.html`, 1,212,719 bytes); full `gate` matrix 750 PASS / 7 FAIL (stacked fold `cutByBox` on `820x1180-lab` & `phone-lab`; all desktop sizes, `phone-small`, `motion-on`, links, and `data` 0 FAIL) / 147 exempt WARN (69.3 s); SwiftShader `smoke` 116 PASS / 0 FAIL / 1 WARN (507.5 s, 1 fps).
+Current counts: 10 data sections passed. GPU smoke 130 passed, offline 36 passed, layout 768 passed with 148 documented glossary and skip-link exemptions. Software rendering 129 passed with one performance warning at 1 fps. No failures.
 
 ## Handoff log
 
 Newest first. Write an entry whenever a session ends with work another agent may pick up.
+
+### 2026-12-20 · Codex · codex/outer-vessel-visibility
+
+Outer vessel (H) hides the cryostat shell and shield. Visibility follows the component list, copied links and ghosted inspection. The selection bar follows wrapped controls. Packed the viewer and checked it from disk. The layout test scrolls to off-screen controls before checking pointer input.
+10 data sections passed. GPU smoke 130 passed, offline 36 passed, layout 768 passed with 148 documented glossary and skip-link exemptions. Software rendering 129 passed with one performance warning at 1 fps. No failures. Also tested all four themes and emulated touch at 320 and 390 px. Real touch hardware, Safari, Firefox and screen readers remain unchecked. The user requested merging the reviewed change into main.
 
 ```
 2026-12-20 · Antigravity · branch main · worktree wendelstein-7x-anatomy (uncommitted)

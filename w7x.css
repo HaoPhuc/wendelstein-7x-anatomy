@@ -16,6 +16,13 @@
 :root.blueprint #draft { display: block; }
 #tip, #notice { position: absolute; pointer-events: none; background: var(--card); border: 1px solid var(--edge); color: var(--ink); border-radius: var(--r, 8px); padding: 7px 10px; z-index: 6; font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28); }
 #notice { bottom: 15%; left: 50%; transform: translateX(-50%); }
+#bOuterVessel[aria-pressed=true] .slash { display: none; }
+#bOuterVessel[aria-pressed=false] .slash { stroke-width: 2; }
+#toolbar #rowExplore #bOuterVessel .lbl { white-space: nowrap; }
+@media (max-width: 400px) {
+  #toolbar #rowExplore #bOuterVessel { padding-inline: 5px; gap: 4px; }
+  #toolbar #rowExplore #bCut .lbl { display: none; }
+}
 #plasmaSwitch { padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; min-height: 32px; }
 #plasmaSwitch[aria-checked=true] { color: #ffafd2; background: #ff92bf1f; }
 :root.greyscale #plasmaSwitch[aria-checked=true] { color: #1f1206; background: #ff7a1a; }

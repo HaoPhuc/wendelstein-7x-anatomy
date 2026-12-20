@@ -34,6 +34,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 
 const [rootArg, scenArg, outArg] = process.argv.slice(2);
@@ -185,7 +186,8 @@ async function run(s) {
   try {
     await go(new URL('/__check_blank', base).href); // not the site: a hash change alone would not reload it
     await evaluate(`try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} ${s.setup || ''}; true`);
-    await go(base + (s.hash || ''));
+    const url = cfg.localFile ? pathToFileURL(path.resolve(root, entry)).href : base;
+    await go(url + (s.hash || ''));
     let ready = false;
     for (let i = 0; i < (s.readyTimeout || 30000) / 100 && !ready; i++) { ready = !!(await evaluate(`!!(${readyExpr})`).catch(() => false)); if (!ready) await sleep(100); }
     if (!ready) report(`FAIL page ready (${readyExpr}) within ${(s.readyTimeout || 30000) / 1000} s`);

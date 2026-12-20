@@ -38,6 +38,7 @@ Open `http://127.0.0.1:8080/`.
 | `0` | Home view | Frames full assembly (or current inspected part) |
 | `+` / `-` | Zoom in / out | Mouse wheel zooms toward cursor |
 | Drag / Arrow keys | Orbit about `z` axis | Shift-drag / right-drag / Shift+Arrow pans |
+| `H` | Outer vessel | Hide or restore the cryostat shell and thermal shield without moving the camera. The plasma vessel, coils and ports remain available. Copied links remember the choice. |
 | `C` | Cutaway | Opens front half-modules (Module 1 A/B + Module 5 A `plasmaVessel`) to expose divertor & plasma |
 | `P` | Plasma toggle | Shows/hides the VMEC plasma while Cutaway is active |
 | `V` / `X` | Voice / Hand control | Opt-in Voice commands/Q&A (Web Speech + text input) and Hand tracking dialog |
@@ -122,7 +123,7 @@ node checks/pack.mjs
 node checks/check.mjs . checks/offline.json out/offline
 
 # 4. Full acceptance gate matrix (write BOM-free UTF-8 JSON on Windows PowerShell 5.1)
-$json = node checks/gate/matrix.mjs --themes lab --states "home;cut:A.setMode('cut');select:A.select('npc1');inspect:A.inspect('portCovers');apart:A.setApart(true);step:A.setStep(2)" --links "#part=npc1;#part=portCovers&apart=1&step=2;#part=divertor&apart=1" --exempt checks/gate/exempt.json
+$json = node checks/gate/matrix.mjs --themes lab --states "home;cut:A.setMode('cut');select:A.select('npc1');inspect:A.inspect('portCovers');apart:A.setApart(true);step:A.setStep(2)" --links "#part=npc1;#part=portCovers&apart=1&step=2;#part=divertor&apart=1;#hide=outerVessel&theme=dark" --exempt checks/gate/exempt.json
 [System.IO.File]::WriteAllText((Resolve-Path 'out').Path + '\gate.json', ($json -join "`n"), (New-Object System.Text.UTF8Encoding $false))
 node checks/check.mjs . out/gate.json out/gate
 
@@ -133,10 +134,10 @@ $env:CHECK_FLAGS='--use-angle=swiftshader'; node checks/check.mjs . checks/smoke
 ### Current verified counts
 
 - **`check-data.mjs --release` (with `joints.js`):** 10/10 sections passed, 0 warnings, 0 failures (`published 325, assumed 61, awaiting 36, derived 3, verify 0`).
-- **`smoke.json` (GPU):** 117 PASS, 0 FAIL, 0 WARN (38.7 s; 295 draw calls, 491,716 triangles, 131 fps, worst frame 32 ms).
-- **`pack.mjs` + `offline.json`:** `W7-X.html` 1,212,719 bytes; 24 PASS, 0 FAIL, 0 WARN (7.8 s).
-- **Full `gate` matrix (16 scenarios):** 750 PASS, 7 FAIL (stacked mobile/tablet fold boundary reported by `cutByBox` at `820x1180-lab` and `phone-lab`; all desktop sizes, `phone-small`, `motion-on`, links, and `data` passed 0 FAIL), 147 exempt WARN (69.3 s; 0 collinear triangles, 0 unlabelled/numbered pieces).
-- **`smoke.json` (SwiftShader):** 116 PASS, 0 FAIL, 1 WARN (507.5 s; 1 fps, worst frame 3,776 ms).
+- **GPU smoke** passed 130 checks with 0 failures and 0 warnings. The glide averaged 165 fps.
+- **Portable viewer** passed 36 offline checks when loaded from disk.
+- **Layout and contrast** passed 768 checks across 17 scenarios with 0 failures and 148 exemption notices.
+- **SwiftShader** passed 129 checks with 0 failures and one performance warning. The glide averaged 1 fps.
 - **Gate exemptions (`checks/gate/exempt.json`):** `button.term` (inline prose glossary links keep natural line height/width) and `.skip` (accessibility skip link parked off screen until focused).
 
 ### Not checked by headless Chrome
