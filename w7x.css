@@ -255,3 +255,37 @@
   #card #isobar #bDone { margin-left: 0; }
 }
 #card #toolbar #plasmaSwitch { cursor: pointer; }
+
+/* MinimaK HUD sheets column inside the 3D stage */
+#hud { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+#hud .sheets { position: absolute; right: 12px; bottom: 10px; width: 256px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+#hud .sheets-head { display: flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--bar-bg, var(--card)); border: 1px solid var(--edge); border-radius: var(--r, 8px); pointer-events: auto; }
+#hud .sheets-head .eyebrow { margin-right: auto; font-size: 12px; font-weight: 600; color: var(--muted); }
+#hud .sheets-head .eyebrow b { color: var(--ink); margin-left: 3px; }
+#hud .sheets-head button { border: 0; background: none; color: var(--hi-text, var(--hi)); padding: 3px 6px; font: 500 12px/1.2 var(--sans); border-radius: 5px; cursor: pointer; }
+#hud .sheets-head button:hover { background: var(--tool-hover, var(--soft)); }
+#hud .sheets-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#hud .sheets-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+#hud .screen { background: color-mix(in srgb, var(--card) 94%, transparent); border: 1px solid var(--edge); border-radius: var(--r, 10px); padding: 0 12px 12px; color: var(--ink); font: 400 13px/1.45 var(--sans); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); pointer-events: auto; max-height: 100%; overflow-y: auto; }
+#hud .screen.hot { border-color: var(--hi); box-shadow: 0 0 0 1px var(--hi), 0 8px 24px rgba(0, 0, 0, 0.28); }
+#hud .screen.live { border-style: dashed; border-color: var(--hi-line, var(--hi)); }
+#hud .screen .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 -12px 8px; padding: 7px 10px; border-bottom: 1px solid var(--edge); background: var(--tile-bg, var(--soft)); }
+#hud .screen.folded { padding-bottom: 0; }
+#hud .screen.folded > :not(.bar) { display: none; }
+#hud .screen.folded .bar { margin-bottom: 0; border-bottom: 0; }
+#hud .screen .bar .ttl { flex: 1 1 0; min-width: 0; font-weight: 650; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hud .screen .bar .line2 { flex: 1 0 100%; font-size: 12px; color: var(--muted); }
+#hud .screen .bar .state { font-weight: 600; color: var(--hi-text, var(--hi)); }
+#hud .screen .bar button { border: 0; background: none; color: var(--muted); min-width: 24px; height: 24px; padding: 0 4px; border-radius: 5px; cursor: pointer; font: 600 13px/1 var(--sans); }
+#hud .screen .bar button:hover { background: var(--tool-hover, var(--chip)); color: var(--ink); }
+#hud .screen .bar button.keep { background: var(--primary, var(--hi)); color: var(--on-primary, #15110c); padding: 0 9px; font-size: 12px; }
+#hud .screen h4 { margin: 0 0 4px; font-size: 15px; font-weight: 650; color: var(--ink); }
+#hud .screen .mat, #hud .screen .note { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+#hud .screen table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 4px 0 6px; }
+#hud .screen td { padding: 4px 0; border-bottom: 1px solid var(--edge); vertical-align: top; }
+#hud .screen td:first-child { width: 44%; padding-right: 6px; color: var(--muted); }
+#hud .screen .chip { display: inline-block; background: var(--chip); color: var(--muted); font-size: 12px; padding: 1px 5px; border-radius: 4px; margin: 1px 2px; text-decoration: none; }
+#hud .screen .chip.src, #hud .screen .chip.awaiting { color: var(--hi-text, var(--hi)); }
+#hud .screen .sourceNote { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+#card.inspecting #hud .screen .chip { font-size: 12px; }
+@media (max-width: 680px) { #hud { display: none !important; } }

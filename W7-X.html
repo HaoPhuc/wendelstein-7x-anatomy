@@ -3082,6 +3082,40 @@ body.hand-mode #gSelected { display: none; }
 }
 #card #toolbar #plasmaSwitch { cursor: pointer; }
 
+/* MinimaK HUD sheets column inside the 3D stage */
+#hud { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+#hud .sheets { position: absolute; right: 12px; bottom: 10px; width: 256px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+#hud .sheets-head { display: flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--bar-bg, var(--card)); border: 1px solid var(--edge); border-radius: var(--r, 8px); pointer-events: auto; }
+#hud .sheets-head .eyebrow { margin-right: auto; font-size: 12px; font-weight: 600; color: var(--muted); }
+#hud .sheets-head .eyebrow b { color: var(--ink); margin-left: 3px; }
+#hud .sheets-head button { border: 0; background: none; color: var(--hi-text, var(--hi)); padding: 3px 6px; font: 500 12px/1.2 var(--sans); border-radius: 5px; cursor: pointer; }
+#hud .sheets-head button:hover { background: var(--tool-hover, var(--soft)); }
+#hud .sheets-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#hud .sheets-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+#hud .screen { background: color-mix(in srgb, var(--card) 94%, transparent); border: 1px solid var(--edge); border-radius: var(--r, 10px); padding: 0 12px 12px; color: var(--ink); font: 400 13px/1.45 var(--sans); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); pointer-events: auto; max-height: 100%; overflow-y: auto; }
+#hud .screen.hot { border-color: var(--hi); box-shadow: 0 0 0 1px var(--hi), 0 8px 24px rgba(0, 0, 0, 0.28); }
+#hud .screen.live { border-style: dashed; border-color: var(--hi-line, var(--hi)); }
+#hud .screen .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 -12px 8px; padding: 7px 10px; border-bottom: 1px solid var(--edge); background: var(--tile-bg, var(--soft)); }
+#hud .screen.folded { padding-bottom: 0; }
+#hud .screen.folded > :not(.bar) { display: none; }
+#hud .screen.folded .bar { margin-bottom: 0; border-bottom: 0; }
+#hud .screen .bar .ttl { flex: 1 1 0; min-width: 0; font-weight: 650; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hud .screen .bar .line2 { flex: 1 0 100%; font-size: 12px; color: var(--muted); }
+#hud .screen .bar .state { font-weight: 600; color: var(--hi-text, var(--hi)); }
+#hud .screen .bar button { border: 0; background: none; color: var(--muted); min-width: 24px; height: 24px; padding: 0 4px; border-radius: 5px; cursor: pointer; font: 600 13px/1 var(--sans); }
+#hud .screen .bar button:hover { background: var(--tool-hover, var(--chip)); color: var(--ink); }
+#hud .screen .bar button.keep { background: var(--primary, var(--hi)); color: var(--on-primary, #15110c); padding: 0 9px; font-size: 12px; }
+#hud .screen h4 { margin: 0 0 4px; font-size: 15px; font-weight: 650; color: var(--ink); }
+#hud .screen .mat, #hud .screen .note { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+#hud .screen table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 4px 0 6px; }
+#hud .screen td { padding: 4px 0; border-bottom: 1px solid var(--edge); vertical-align: top; }
+#hud .screen td:first-child { width: 44%; padding-right: 6px; color: var(--muted); }
+#hud .screen .chip { display: inline-block; background: var(--chip); color: var(--muted); font-size: 12px; padding: 1px 5px; border-radius: 4px; margin: 1px 2px; text-decoration: none; }
+#hud .screen .chip.src, #hud .screen .chip.awaiting { color: var(--hi-text, var(--hi)); }
+#hud .screen .sourceNote { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+#card.inspecting #hud .screen .chip { font-size: 12px; }
+@media (max-width: 680px) { #hud { display: none !important; } }
+
 </style>
 <script>
 // Pre-paint theme restore so there is no flash on reload or themed deep link.
@@ -3252,6 +3286,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       <p id="stepCap" class="cap" hidden></p>
     </div>
     <div id="tip" class="tip" hidden></div>
+    <div class="hud" id="hud" hidden>
+      <section class="sheets" id="sheets" aria-label="Sheets">
+        <div class="sheets-head" id="sheetsHead" hidden>
+          <span class="eyebrow">Sheets <b id="nSheets">0</b></span>
+          <button type="button" id="bFoldAll" title="Fold every sheet to its bar">Fold all</button>
+          <button type="button" id="bCloseAll" title="Close every kept sheet">Close all</button>
+        </div>
+        <div class="sheets-body" id="sheetBody"><div class="sheets-list" id="sheetList"></div></div>
+      </section>
+    </div>
     <p id="viewDesc" class="sr-only"></p>
   </figure>
 
@@ -5123,10 +5167,10 @@ if (toVerify) { $('banner').hidden = false; $('banner').textContent = `${toVerif
 
 // ---------- Themes (exact MinimaK 4-theme parity) ----------
 const THEMES = {
-  lab:       { name: 'Colour',    paper: '#12161d', cut: '#1d2430', ink: '#10131b', lit: '#00a8a8', flat: 0, ghost: 0.012, inkAlpha: 0.48, lineFar: 0.45, light: [-0.42, 0.58, 0.7] },
-  greyscale: { name: 'Greyscale', paper: '#ffffff', cut: '#dcdcda', ink: '#0e0e0e', lit: '#ff7a1a', flat: 0, ghost: 0.10,  inkAlpha: 0.90, lineFar: 0.72, light: [-0.55, 0.6, 0.6] },
-  blueprint: { name: 'Blueprint', paper: '#1d4f8c', cut: '#2b5f9e', ink: '#eef4ff', lit: '#ff5a4a', flat: 1, ghost: 0.14,  inkAlpha: 0.90, lineFar: 0.55, light: [-0.42, 0.58, 0.7] },
-  dark:      { name: 'Hologram',  paper: '#02060c', cut: '#040a14', ink: '#c8d6fa', lit: '#ff7a1a', flat: 0, ghost: 0.14,  inkAlpha: 0.88, lineFar: 0.46, light: [-0.42, 0.58, 0.7] },
+  lab:       { name: 'Colour',    paper: '#12161d', cut: '#1d2430', ink: '#10131b', lit: '#00a8a8', flat: 0, ghost: 0.11, inkAlpha: 0.48, lineFar: 0.45, light: [-0.42, 0.58, 0.7] },
+  greyscale: { name: 'Greyscale', paper: '#ffffff', cut: '#dcdcda', ink: '#0e0e0e', lit: '#ff7a1a', flat: 0, ghost: 0.12, inkAlpha: 0.90, lineFar: 0.72, light: [-0.55, 0.6, 0.6] },
+  blueprint: { name: 'Blueprint', paper: '#1d4f8c', cut: '#2b5f9e', ink: '#eef4ff', lit: '#ff5a4a', flat: 1, ghost: 0.15, inkAlpha: 0.90, lineFar: 0.55, light: [-0.42, 0.58, 0.7] },
+  dark:      { name: 'Hologram',  paper: '#02060c', cut: '#040a14', ink: '#c8d6fa', lit: '#ff7a1a', flat: 0, ghost: 0.12, inkAlpha: 0.88, lineFar: 0.46, light: [-0.42, 0.58, 0.7] },
 };
 const SHIPPED = document.documentElement.dataset.themes.split(/\s+/).filter((n) => THEMES[n]);
 $('theme').replaceChildren(...SHIPPED.map((n) => { const o = el('option', '', THEMES[n].name); o.value = n; return o; }));
@@ -5182,7 +5226,7 @@ const U = {
   uLitC: { value: new THREE.Color() },
   uFlat: { value: 0 },
   uFocus: { value: 0 },
-  uGhost: { value: 0.012 },
+  uGhost: { value: 0.11 },
   uDpr: { value: 1 },
   uTime: { value: 0 },
   uBlue: { value: 0 },
@@ -5257,6 +5301,14 @@ const FRAG_COLOR = /* glsl */`
         c = mix(vec3(0.24, 0.45, 0.80), vec3(0.95, 0.36, 0.66), pow(k, 0.8) * 0.72);
         c += vec3(0.18, 0.28, 0.42) * pow(k, 3.0);
       #endif
+      c = mix(c, uPaper, uFocus * (1.0 - step(0.4, uLit)));
+      if (uLit > 0.2) {
+        float kr = step(0.4, uLit);
+        float sp = mix(9.0, 6.0, kr) * uDpr;
+        float hr = step(mod(gl_FragCoord.x + gl_FragCoord.y, sp), 1.15 * uDpr);
+        c = mix(c, uLitC, mix(0.12, 0.20, kr));
+        c = mix(c, uLitC, hr * mix(0.55, 0.88, kr));
+      }
     } else {
       float sky = 0.5 + 0.5 * n.y;
       float spec = pow(max(0.0, dot(n, normalize(vec3(-0.32, 0.56, 0.77)))), 22.0) + 0.38 * pow(max(0.0, dot(n, normalize(vec3(0.8, 0.3, 0.5)))), 16.0);
@@ -5274,12 +5326,18 @@ const FRAG_COLOR = /* glsl */`
         c += fade * (vec3(0.11, 0.18, 0.19) * pow(max(0.0, filament), 2.0) + 0.05 * filament);
         c += 0.07 * vec3(0.7, 0.5, 1.0) * sin(z * 0.42 + angle * 5.0);
       #endif
-    }
-    c = mix(c, uPaper, uFocus * (1.0 - step(0.4, uLit)));
-    if (uLit > 0.2) {
-      float kept = step(0.4, uLit);
-      c = mix(c, uLitC, mix(0.28, 0.48, kept));
-      c += mix(uLitC, vec3(1.0), 0.4) * 0.24 * pow(1.0 - abs(n.z), 2.0);
+      // MinimaK litLayer: luma-clamped teal glass layer + rim + glint (keeps dark parts saturated, never muddy)
+      c = mix(c, uPaper, uFocus * (1.0 - step(0.4, uLit)));
+      if (uLit > 0.2) {
+        float kept = step(0.4, uLit);
+        vec3 Y = vec3(0.2126, 0.7152, 0.0722);
+        float la = dot(uLitC, Y), l = clamp(dot(c, Y), la, mix(1.0, la + 0.5 * (1.0 - la), kept));
+        vec3 hue = l < la ? uLitC * (l / max(la, 0.001)) : mix(uLitC, vec3(1.0), (l - la) / max(1.0 - la, 0.01));
+        float rim = pow(1.0 - abs(n.z), 2.0), glint = pow(max(dot(n, normalize(uLight + vec3(0.0, 0.0, 1.0))), 0.0), 24.0);
+        c = mix(c, hue, mix(0.42, 0.58, kept));
+        c = mix(c, mix(uLitC, vec3(1.0), 0.6), 0.13);
+        c += mix(uLitC, vec3(1.0), 0.35) * 0.32 * rim + vec3(0.26) * glint + vec3(0.1) * smoothstep(0.2, 1.0, n.y);
+      }
     }
     gl_FragColor = vec4(c, 1.0);
   }`;
@@ -5354,12 +5412,12 @@ const FRAG_INK = /* glsl */`
 
 const FRAG_GHOST = /* glsl */`
   uniform vec3 uInk;
-  uniform float uGhost, uGrey, uBlue;
+  uniform float uGhost, uGrey, uBlue, uHolo;
   varying vec3 vN;
   void main() {
-    float rim = pow(1.0 - abs(normalize(vN).z), 1.5);
-    vec3 col = uGrey > 0.5 ? vec3(0.18, 0.20, 0.24) : uBlue > 0.5 ? vec3(0.78, 0.88, 1.0) : vec3(0.58, 0.68, 0.82);
-    gl_FragColor = vec4(col, uGhost * (0.35 + 0.65 * rim));
+    float rim = pow(1.0 - abs(normalize(vN).z), 1.6);
+    vec3 col = uGrey > 0.5 ? vec3(0.10, 0.12, 0.15) : uBlue > 0.5 ? vec3(0.86, 0.93, 1.0) : uHolo > 0.5 ? vec3(0.45, 0.72, 0.96) : vec3(0.62, 0.74, 0.88);
+    gl_FragColor = vec4(col, uGhost * (0.24 + 0.76 * rim));
   }`;
 
 const colorMats = new Map();
@@ -5381,7 +5439,7 @@ function colorMat(tone) {
   return m;
 }
 const INK = new THREE.ShaderMaterial({ uniforms: { uId: { value: 0 }, uLitS: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG_INK, side: THREE.DoubleSide });
-const GHOST = new THREE.ShaderMaterial({ uniforms: { uInk: U.uInk, uGhost: U.uGhost, uGrey: U.uGrey, uBlue: U.uBlue }, vertexShader: VERT, fragmentShader: FRAG_GHOST, transparent: true, depthWrite: false });
+const GHOST = new THREE.ShaderMaterial({ uniforms: { uInk: U.uInk, uGhost: U.uGhost, uGrey: U.uGrey, uBlue: U.uBlue, uHolo: U.uHolo }, vertexShader: VERT, fragmentShader: FRAG_GHOST, side: THREE.FrontSide, transparent: true, depthWrite: false });
 function perMesh(r, s, c, g, material) {
   const u = material.uniforms;
   if (material === INK) { u.uId.value = this.userData.inkId; u.uLitS.value = this.userData.lit; }
@@ -5460,6 +5518,7 @@ const post = new THREE.ShaderMaterial({
     uniform vec4 uFloor;
     varying vec2 vUv;
     vec4 inkAt(vec2 uv) { vec4 v = texture2D(tInk, uv); v.b = floor(v.b * 255.0 / 16.0 + 0.01) / 20.0; return v; }
+    float inkIdAt(vec4 v) { return floor(mod(floor(v.b * 255.0 + 0.5), 16.0)) * 256.0 + floor(v.a * 255.0 + 0.5); }
     float dep(vec2 uv) { return texture2D(tDepth, uv).x * uRange; }
     vec3 nrm(vec4 t) { vec2 xy = t.xy * 2.0 - 1.0; return vec3(xy, sqrt(max(0.0, 1.0 - dot(xy, xy)))); }
     vec3 holoTone(vec3 x) {
@@ -5545,31 +5604,38 @@ const post = new THREE.ShaderMaterial({
       return c + grain * 0.020;
     }
     void main() {
+      vec4 raw0 = texture2D(tInk, vUv);
       vec4 c0 = inkAt(vUv);
+      float id0 = inkIdAt(raw0);
       vec3 n0 = nrm(c0);
       float d0 = dep(vUv), lap = -4.0 * d0, ne = 0.0, ide = 0.0;
       for (int i = 0; i < 4; i++) {
         vec2 o = (i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0)) * uTexel * uDpr * 0.60;
+        vec4 tRaw = texture2D(tInk, vUv + o);
         vec4 t = inkAt(vUv + o);
         lap += dep(vUv + o);
-        if (c0.a > 0.0 && t.a > 0.0) ne = max(ne, 1.0 - dot(n0, nrm(t)));
-        ide = max(ide, step(0.002, abs(t.a - c0.a)));
+        if (id0 > 0.5 && inkIdAt(tRaw) > 0.5) ne = max(ne, 1.0 - dot(n0, nrm(t)));
+        ide = max(ide, step(0.5, abs(inkIdAt(tRaw) - id0)));
       }
       lap = abs(lap);
       // Metre-scale edge & SSAO calibration (10× smaller than cm)
       float eD = smoothstep(uDepthT, uDepthT * 3.0, lap), eN = smoothstep(0.2, 0.55, ne) * 0.72;
       float outline = max(eD, ide * 0.95) * smoothstep(0.12, 0.35, lap);
       float e = mix(outline, max(max(eD, eN), ide * 0.95), c0.b > 0.4 ? 1.0 : uDetail);
+      vec4 col = texture2D(tColor, vUv);
+      vec2 px = gl_FragCoord.xy / uDpr;
       vec3 c;
-      if (c0.a == 0.0 && d0 > uRange - 0.1) {
-        c = backgroundAt(gl_FragCoord.xy / uDpr);
-        if (uHolo > 0.5) c += holoTone(texture2D(tColor, vUv).rgb);
+      if (d0 > uRange - 0.1) {
+        vec3 bg = backgroundAt(px);
+        if (uHolo > 0.5) c = bg + holoTone(col.rgb);
+        else c = bg * (1.0 - col.a) + col.rgb;
       } else if (uHolo > 0.5) {
-        vec3 base = holoTone(texture2D(tColor, vUv).rgb);
+        vec3 base = holoTone(col.rgb);
         vec3 edgeC = c0.b > 0.35 ? uLitC : uInk;
         c = base + edgeC * clamp(e, 0.0, 1.0) * 0.78;
       } else {
-        c = mix(texture2D(tColor, vUv).rgb, uInk, clamp(e, 0.0, 1.0) * uInkAlpha);
+        vec3 rgb = col.a < 0.999 ? backgroundAt(px) * (1.0 - col.a) + col.rgb : col.rgb;
+        c = mix(rgb, uInk, clamp(e, 0.0, 1.0) * uInkAlpha);
       }
       if (d0 < uRange - 0.1 && uBlue < 0.5 && uHolo < 0.5) {
         float occlusion = 0.0;
@@ -5599,6 +5665,7 @@ const postScene = new THREE.Scene(), postCam = new THREE.Camera();
 // ---------- State ----------
 const state = { plasma: true, cut: false, explode: false, spread: 1, ep: 0, spreadNow: 1, select: null, selPiece: null, hover: null };
 const iso = { part: null, focus: null, apart: false, apartSpread: 1, apartNow: 1, step: null, context: true, pins: [], hot: null, saved: null, history: [] };
+const HUD = { on: true, folded: new Set(), live: null };
 const keptBy = new Map();
 let dirty = true, hasDrawn = false, W = 1, H = 1, dpr = 1;
 let lastCalls = 0, lastTris = 0;
@@ -5622,8 +5689,10 @@ const phone = matchMedia('(max-width: 660px)');
 function insets() {
   const bar = $('isobar'), top = bar.hidden ? $('rowExplore') : $('toolbar');
   const stageBox = stage.getBoundingClientRect();
+  const hasHud = !!(iso.part && HUD.on && !phone.matches && W > 680 && (iso.pins.length || HUD.live));
   return {
-    l: 0, r: 0,
+    l: 0,
+    r: hasHud ? 268 : 0,
     t: Math.max(0, top.getBoundingClientRect().bottom - stageBox.top) + 6,
     b: bar.hidden ? Math.max(0, stageBox.bottom - $('navCluster').getBoundingClientRect().top) + 6 : 12,
   };
@@ -5790,13 +5859,18 @@ function refreshLit() {
 const ray = new THREE.Raycaster();
 let pickBuffer = null;
 function pixel(x, y) {
-  if (x < 0 || y < 0 || x >= W || y >= H || !renderer) return null;
+  if (!renderer) return null;
+  const r = canvas.getBoundingClientRect();
+  if (!r.width || !r.height || x < 0 || y < 0 || x >= r.width || y >= r.height) return null;
   if (!pickBuffer) {
     pickBuffer = new Uint8Array(rtInk.width * rtInk.height * 4);
     renderer.readRenderTargetPixels(rtInk, 0, 0, rtInk.width, rtInk.height, pickBuffer);
   }
-  const n = 4 * ((rtInk.height - 1 - Math.floor(y * dpr)) * rtInk.width + Math.floor(x * dpr));
-  return solids[pickBuffer[n + 3] + 256 * (pickBuffer[n + 2] & 15) - 1] || null;
+  const px = clamp(Math.floor((x * rtInk.width) / r.width), 0, rtInk.width - 1);
+  const py = clamp(Math.floor((y * rtInk.height) / r.height), 0, rtInk.height - 1);
+  const n = 4 * ((rtInk.height - 1 - py) * rtInk.width + px);
+  const id = pickBuffer[n + 3] + 256 * (pickBuffer[n + 2] & 15);
+  return id > 0 ? solids[id - 1] || null : null;
 }
 function pickAt(x, y, exact = false) {
   let mesh = pixel(x, y);
@@ -5854,12 +5928,12 @@ function inspect(id, focus = null, o = {}) {
   const entering = !iso.part;
   if (entering) iso.saved = snapshot(goal);
   if (iso.part && iso.part !== id) { keptBy.set(iso.part, iso.pins); if (!o.back) iso.history = [...iso.history, { part: iso.part, focus: iso.focus }].slice(-20); }
-  if (iso.part !== id) iso.pins = [...(keptBy.get(id) || [])];
+  if (iso.part !== id) { iso.pins = [...(keptBy.get(id) || [])]; HUD.live = null; HUD.folded.clear(); }
   if (iso.part !== id || !focus) { iso.apart = false; iso.step = null; }
   for (const pc of pieces) pc.userData.dHold = !reduce.matches && pc.userData.part === id && pc.userData.dp < 0.5 ? now() + 0.3 : 0;
   hiddenParts.delete(id); fold('insp', false);
   iso.part = id; iso.focus = focus; iso.hot = null; state.select = id; state.hover = null;
-  refreshPieces(); refreshLit(); renderIsobar(); renderList(); renderRecord(); focusRecord();
+  refreshPieces(); refreshLit(); renderIsobar(); renderHud(); renderList(); renderRecord(); focusRecord();
   frameIsolated(1.1, entering ? 0.3 : 0);
   const n = piecesOf.get(id).length;
   announce(`Inspecting ${focus ? focus.userData.label : partById.get(id).name}${!focus && n > 1 ? `, all ${n}` : ''}`);
@@ -5869,8 +5943,10 @@ function endInspect() {
   keptBy.set(iso.part, iso.pins);
   const was = iso.part; state.selPiece = iso.focus;
   Object.assign(iso, { part: null, focus: null, apart: false, step: null, pins: [], hot: null, history: [] });
+  HUD.live = null;
+  $('notice').hidden = true;
   state.select = was;
-  refreshPieces(); refreshLit(); renderIsobar(); renderList(); renderRecord();
+  refreshPieces(); refreshLit(); renderIsobar(); renderHud(); renderList(); renderRecord();
   if (iso.saved) {
     const { az, el: e0 } = goal; setTo(goal, iso.saved);
     if (az !== goal.az || e0 !== goal.el) { goal.az = az; goal.el = e0; frameParts(pieces, 1.08); }
@@ -5881,9 +5957,9 @@ function endInspect() {
 }
 function setFocus(pc) {
   if (!iso.part) return;
-  iso.focus = pc; iso.step = null;
+  iso.focus = pc; iso.step = null; HUD.live = null;
   if (!pc) iso.apart = false;
-  refreshPieces(); refreshLit(); renderIsobar(); renderRecord();
+  refreshPieces(); refreshLit(); renderIsobar(); renderHud(); renderRecord();
   frameIsolated(0.9);
   announce(pc ? `${pc.userData.label}, ${piecesOf.get(iso.part).indexOf(pc) + 1} of ${piecesOf.get(iso.part).length}` : 'Every piece');
 }
@@ -5918,15 +5994,103 @@ function setStep(n) {
   announce(iso.step ? `Step ${iso.step} of ${N}: ${stepsOf(iso.part)[iso.step - 1].say}` : 'Every sub-part off');
 }
 const stepBy = (d) => { const N = stepsOf(iso.part).length, s = iso.step ?? 0; setStep(((s + d + N + 1) % (N + 1)) || null); };
-function setGhost(on) { iso.context = !!on; $('bGhost').setAttribute('aria-pressed', String(iso.context)); refreshPieces(); }
+function setGhost(on, quiet = false) {
+  iso.context = !!on;
+  $('bGhost').setAttribute('aria-pressed', String(iso.context));
+  refreshPieces();
+  dirty = true;
+  if (!quiet && iso.part) toast(iso.context ? 'Ghost context on' : 'Ghost context hidden');
+}
+function setSheets(on, quiet = false) {
+  HUD.on = !!on;
+  $('bSheets').setAttribute('aria-pressed', String(HUD.on));
+  record.classList.toggle('no-sheets', !HUD.on);
+  if (!HUD.on) { HUD.live = null; hideOverlay(); }
+  renderHud();
+  if (iso.part) frameIsolated(0.45);
+  ov.dirty = true; dirty = true;
+  if (!quiet && iso.part) toast(HUD.on ? (iso.pins.length ? 'Sheets shown' : 'Sheets on — hover a sub-part to preview') : 'Sheets hidden');
+}
+function hudScreen(sub, live) {
+  const d = DOCS.SUBDOCS[sheetKey(iso.part, sub)];
+  const key = live ? 'live' : sub;
+  const sc = el('section', `screen${live ? ' live' : ''}${iso.hot === sub ? ' hot' : ''}`);
+  sc.dataset.sub = sub;
+  sc.dataset.key = key;
+  const bar = el('div', 'bar');
+  if (!live) {
+    const foldBtn = el('button', 'fold-btn'); foldBtn.type = 'button';
+    foldBtn.setAttribute('aria-label', `${HUD.folded.has(sub) ? 'Open' : 'Fold'} ${sub}`);
+    foldBtn.setAttribute('aria-expanded', String(!HUD.folded.has(sub)));
+    foldBtn.innerHTML = '<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
+    foldBtn.onclick = () => { if (!HUD.folded.delete(sub)) HUD.folded.add(sub); renderHud(); };
+    bar.append(foldBtn);
+  }
+  bar.append(el('span', 'ttl', sub));
+  if (live) {
+    const l2 = el('span', 'line2'); l2.append(el('span', 'state', 'Preview')); bar.append(l2);
+    const keepBtn = el('button', 'keep', 'Keep'); keepBtn.type = 'button';
+    keepBtn.onclick = () => keep(sub);
+    const closeBtn = el('button', '', '×'); closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Close preview');
+    closeBtn.onclick = () => { HUD.live = null; renderHud(); if (iso.part) frameIsolated(0.35); };
+    bar.append(keepBtn, closeBtn);
+  } else {
+    const n = subsOf(iso.part).get(sub), all = piecesOf.get(iso.part).length;
+    if (all > 1) { const l2 = el('span', 'line2', n === all ? `Same on all ${all}` : `On ${n} of ${all}`); bar.append(l2); }
+    const closeBtn = el('button', '', '×'); closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', `Close the sheet for ${sub}`);
+    closeBtn.onclick = () => unkeep(sub);
+    bar.append(closeBtn);
+  }
+  sc.append(bar);
+  sc.classList.toggle('folded', !live && HUD.folded.has(sub));
+  sc.append(el('h4', '', d?.title || sub));
+  if (d) {
+    if (d.material) { const m = el('p', 'mat'); m.append(el('b', '', 'Material: '), d.material); sc.append(m); }
+    if (d.rows?.length) sc.append(specTable(d.rows));
+    if (d.note) sc.append(el('p', 'note', d.note));
+  } else sc.append(el('p', 'note', 'No separate data is published for this sub-part.'));
+  sc.append(el('small', 'sourceNote', 'Reference only'));
+  sc.onmouseenter = () => { iso.hot = sub; refreshLit(); sc.classList.add('hot'); };
+  sc.onmouseleave = () => { if (iso.hot === sub) iso.hot = null; refreshLit(); sc.classList.remove('hot'); };
+  return sc;
+}
+function renderHud() {
+  const hud = $('hud'), list = $('sheetList'), head = $('sheetsHead'), col = $('sheets');
+  const show = !!(iso.part && HUD.on && !phone.matches && W > 680 && $('install').hidden);
+  const any = iso.pins.length > 0 || !!HUD.live;
+  hud.hidden = !(show && any);
+  if (!show || !any) { list.replaceChildren(); $('sheetBody').querySelector('.screen.live')?.remove(); head.hidden = true; ov.dirty = true; return; }
+  head.hidden = !iso.pins.length;
+  $('nSheets').textContent = String(iso.pins.length);
+  $('bFoldAll').textContent = iso.pins.every((s) => HUD.folded.has(s)) ? 'Open all' : 'Fold all';
+  list.replaceChildren(...iso.pins.map((sub) => hudScreen(sub, false)));
+  $('sheetBody').querySelector('.screen.live')?.remove();
+  if (HUD.live && !iso.pins.includes(HUD.live)) $('sheetBody').append(hudScreen(HUD.live, true));
+  const triadBottom = $('triad').getClientRects().length ? $('triad').getBoundingClientRect().bottom - $('card').getBoundingClientRect().top : 0;
+  const barBottom = $('toolbar').getClientRects().length ? $('toolbar').getBoundingClientRect().bottom - $('card').getBoundingClientRect().top : 0;
+  col.style.top = `${Math.max(barBottom, triadBottom) + 10}px`;
+  ov.dirty = true;
+}
 function keep(sub) {
-  if (record.classList.contains('no-sheets')) $('bSheets').click();
-  if (!iso.part || iso.pins.includes(sub)) { revealSheet(sub); return; }
-  iso.pins = [...iso.pins, sub];
-  refreshLit(); renderRecord(); revealSheet(sub);
+  if (!HUD.on) setSheets(true, true);
+  if (!iso.part) return;
+  if (!iso.pins.includes(sub)) iso.pins = [...iso.pins, sub];
+  if (HUD.live === sub) HUD.live = null;
+  HUD.folded.delete(sub);
+  refreshLit(); renderHud(); renderRecord(); frameIsolated(0.45);
+  revealSheet(sub);
   announce(`${sub}: sheet kept, ${iso.pins.length} kept`);
 }
-function unkeep(sub) { iso.pins = iso.pins.filter((s) => s !== sub); if (iso.hot === sub) iso.hot = null; refreshLit(); renderRecord(); announce(`${sub}: sheet closed`); }
+function unkeep(sub) {
+  iso.pins = iso.pins.filter((s) => s !== sub);
+  HUD.folded.delete(sub);
+  if (iso.hot === sub) iso.hot = null;
+  refreshLit(); renderHud(); renderRecord();
+  if (iso.part) frameIsolated(0.4);
+  announce(`${sub}: sheet closed`);
+}
 function revealSheet(sub) {
   const c = [...document.querySelectorAll('#record > .sheet')].find((e) => e.dataset.sub === sub), panel = $('inspBody');
   if (c) {
@@ -6400,10 +6564,13 @@ function reference() {
 function initWorkspace() {
   $('toolbar').append($('isobar'));
   $('bApart').before(el('span', 'divider'));
-  $('bSheets').onclick = () => {
-    const hidden = record.classList.toggle('no-sheets');
-    $('bSheets').setAttribute('aria-pressed', !hidden); ov.dirty = true; if (hidden) hideOverlay();
+  $('bSheets').onclick = () => setSheets(!HUD.on);
+  $('bFoldAll').onclick = () => {
+    const allFolded = iso.pins.every((s) => HUD.folded.has(s));
+    if (allFolded) HUD.folded.clear(); else for (const s of iso.pins) HUD.folded.add(s);
+    renderHud();
   };
+  $('bCloseAll').onclick = () => { iso.pins = []; HUD.folded.clear(); iso.hot = null; refreshLit(); renderHud(); renderRecord(); if (iso.part) frameIsolated(0.45); announce('All sheets closed'); };
   $('bDone').before(Object.assign(el('button', '', 'Copy link'), { type: 'button', onclick: () => $('bLinkHere').click() }));
   const toolSize = new ResizeObserver(() => {
     $('card').style.setProperty('--bar-height', ($('toolbar').offsetHeight + 26) + 'px');
@@ -6769,13 +6936,15 @@ function subPoint(sub) {
   return null;
 }
 function layoutOverlay() {
-  if (!record.isConnected || record.classList.contains('no-sheets') || !$('install').hidden) { ov.dirty = false; hideOverlay(); return; }
+  if (!HUD.on || !$('install').hidden) { ov.dirty = false; hideOverlay(); return; }
   ov.dirty = false;
-  const cards = [...document.querySelectorAll('.sheet')], card = cards.find((c) => c.dataset.sub === iso.hot) || cards[0];
+  const hudVisible = !$('hud').hidden;
+  const cards = hudVisible ? [...document.querySelectorAll('#hud .screen:not(.folded)')] : [...document.querySelectorAll('#record > .sheet')];
+  const card = cards.find((c) => c.dataset.sub === iso.hot) || cards[0];
   if (!iso.part || !card || phone.matches) { hideOverlay(); return; }
   const cr = card.getBoundingClientRect();
-  if (cr.top < document.querySelector('.rhead').getBoundingClientRect().bottom - 1 || cr.top > innerHeight - 20) { hideOverlay(); return; }
-  const sx = cr.left < W ? cr.left + 12 : cr.left, sy = cr.top + 14, p = subPoint(card.dataset.sub);
+  if (!hudVisible && (cr.top < (document.querySelector('.rhead')?.getBoundingClientRect().bottom || 0) - 1 || cr.top > innerHeight - 20)) { hideOverlay(); return; }
+  const sx = cr.left, sy = cr.top + 18, p = subPoint(card.dataset.sub);
   if (!p) { hideOverlay(); return; }
   const l = $('leader'), e = $('leaderEnd');
   l.setAttribute('x1', sx); l.setAttribute('y1', sy); l.setAttribute('x2', p.x); l.setAttribute('y2', p.y);
@@ -6824,7 +6993,7 @@ function applyLink(hash) {
   setPlasma(q.get('plasma') !== '0');
   state.cut = q.get('cut') === '1';
   setExplode(q.has('explode'), false);
-  setGhost(q.get('ghost') !== '0');
+  setGhost(q.get('ghost') !== '0', true);
   if (q.has('explode')) { state.spread = clamp(+q.get('explode') || 1, 0.4, 2.5); $('sSpread').value = state.spread; $('oSpread').textContent = state.spread.toFixed(1) + '×'; if (!q.has('part')) frameParts(pieces, 1.08); }
   const part = q.get('part');
   if (part && partById.has(part)) {
@@ -6836,7 +7005,7 @@ function applyLink(hash) {
     iso.pins = (q.get('sheets') || '').split(',').filter(Boolean).map((s) => subs.find((x) => slug(x) === s)).filter(Boolean);
     if ((q.get('apart') === '1') !== iso.apart) setApart(q.get('apart') === '1');
     if (iso.apart) { setSpread(+q.get('gap') || 1); setStep(+q.get('step') || null); }
-    refreshLit(); renderRecord();
+    refreshLit(); renderHud(); renderRecord();
   } else {
     if (iso.part) endInspect();
     const selected = q.get('select') || null;
@@ -6894,15 +7063,30 @@ function setHover(hit) {
   if (JSON.stringify(next) !== JSON.stringify(state.hover)) { state.hover = next; refreshLit(); }
   tip.hidden = !hit;
   clearTimeout(previewTimer);
-  const area = $('preview');
-  if (area) {
-    area.replaceChildren(); ov.dirty = true;
-    if (next && !iso.pins.includes(next.sub)) previewTimer = setTimeout(() => {
-      if (!area.isConnected || !iso.part || drag) return;
-      const card = sheetCard(next.sub); card.querySelector('button').remove(); area.append(card); ov.dirty = true;
-    }, 240);
+  if (iso.part && HUD.on) {
+    if (next && next.part === iso.part && !iso.pins.includes(next.sub)) {
+      previewTimer = setTimeout(() => {
+        if (!iso.part || !HUD.on || drag) return;
+        HUD.live = next.sub;
+        if (!phone.matches && W > 680) { renderHud(); frameIsolated(0.35); }
+        else { const area = $('preview'); if (area) { area.replaceChildren(); const card = sheetCard(next.sub); card.querySelector('button')?.remove(); area.append(card); } }
+        ov.dirty = true;
+      }, 150);
+    } else if (!next && HUD.live) {
+      previewTimer = setTimeout(() => {
+        if (state.hover) return;
+        HUD.live = null;
+        if (!phone.matches && W > 680) { renderHud(); frameIsolated(0.35); }
+        else $('preview')?.replaceChildren();
+        ov.dirty = true;
+      }, 220);
+    }
   }
-  if (hit && hoverAt) { tip.textContent = nameOf(hit); tip.style.left = Math.min(hoverAt.x + 14, W - tip.offsetWidth - 5) + 'px'; tip.style.top = Math.min(hoverAt.y + 14, H - tip.offsetHeight - 5) + 'px'; }
+  if (hit && hoverAt) {
+    tip.textContent = nameOf(hit) + (iso.part ? ' · click to keep sheet' : ' · double-click to inspect');
+    tip.style.left = Math.min(hoverAt.x + 14, Math.max(4, W - tip.offsetWidth - 5)) + 'px';
+    tip.style.top = Math.min(hoverAt.y + 14, Math.max(4, H - tip.offsetHeight - 5)) + 'px';
+  }
 }
 function clickAt(p) {
   const hit = pickAt(p.x, p.y);
@@ -6974,10 +7158,11 @@ function resize() {
   U.uDpr.value = dpr;
   if (renderer) {
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
-    rtInk.setSize(W * dpr, H * dpr); rtColor.setSize(W * dpr, H * dpr);
-    post.uniforms.uTexel.value.set(1 / (W * dpr), 1 / (H * dpr));
+    const pw = Math.max(1, Math.floor(W * dpr)), ph = Math.max(1, Math.floor(H * dpr));
+    rtInk.setSize(pw, ph); rtColor.setSize(pw, ph);
+    post.uniforms.uTexel.value.set(1 / pw, 1 / ph);
   }
-  if (W > 50 && H > 50) { if (iso.part) frameIsolated(); else if (!touched) homeView(true); homed = true; }
+  if (W > 50 && H > 50) { if (iso.part) { renderHud(); frameIsolated(); } else if (!touched) homeView(true); homed = true; }
   dirty = true; ov.dirty = true;
 }
 function draw() {
@@ -6991,7 +7176,7 @@ function draw() {
     m.visible = shownMesh(m) && pc.visible && !(pc.userData.ghost && FINE.has(m.userData.tone));
     m.material = pc.userData.ghost ? GHOST : m.userData.colorMat;
   }
-  renderer.setRenderTarget(rtColor); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, camera);
+  renderer.setRenderTarget(rtColor); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
   lastCalls = renderer.info.render.calls; lastTris = renderer.info.render.triangles;
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }
@@ -7041,15 +7226,21 @@ function frame() {
       });
     }
   }
+  if (active || moving || dirty) {
+    dirty = false;
+    post.uniforms.uDetail.value = (THEMES[activeTheme].lineFar || 0.45) + (1 - (THEMES[activeTheme].lineFar || 0.45)) * clamp((view.zoom / home.zoom - 1), 0, 1);
+    placeCamera();
+    draw();
+    hasDrawn = true;
+  }
+  if (hoverAt && !drag && !active && hasDrawn) {
+    const h = pickAt(hoverAt.x, hoverAt.y);
+    setHover(h);
+    hoverAt = null;
+    if (dirty) { dirty = false; placeCamera(); draw(); }
+  }
   if (active || moving) { if (ov.shown) hideOverlay(); ov.dirty = true; ov.at = t; }
   else { if (ov.dirty && t - ov.at > 0.12) layoutOverlay(); describeView(); }
-  if (hoverAt && !drag && !active) { const h = pickAt(hoverAt.x, hoverAt.y); setHover(h); hoverAt = null; }
-  if (!active && !moving && !dirty) return;
-  dirty = false;
-  post.uniforms.uDetail.value = (THEMES[activeTheme].lineFar || 0.45) + (1 - (THEMES[activeTheme].lineFar || 0.45)) * clamp((view.zoom / home.zoom - 1), 0, 1);
-  placeCamera();
-  draw();
-  hasDrawn = true;
 }
 
 // ---------- Start ----------
@@ -7065,8 +7256,8 @@ const toClient = (p) => { const r = canvas.getBoundingClientRect(), q = p.clone(
 window.__app = {
   ready: () => hasDrawn, still: () => !glide && !ov.dirty && location.hash === linkOf(),
   state, iso, view, goal, home, docs: DOCS, joints: JOINTS_DATA, pieces, piecesOf,
-  select, inspect, endInspect, setFocus, stepPiece, setExplode, setSpread, setApart, setStep, stepBy, setGhost, keep, unkeep, back, setTheme, homeView,
-  linkOf, applyLink, boxOfPart, insets, toVerify, shipped: SHIPPED, sheetKey, phone: () => phone.matches,
+  select, inspect, endInspect, setFocus, stepPiece, setExplode, setSpread, setApart, setStep, stepBy, setGhost, setSheets, keep, unkeep, back, setTheme, homeView,
+  hud: HUD, linkOf, applyLink, boxOfPart, insets, toVerify, shipped: SHIPPED, sheetKey, phone: () => phone.matches,
   openInstall, closeInstall, setMode, setPlasma,
   divBaseUpper: dev.divBaseUpper,
   renderInfo: () => ({ calls: lastCalls, triangles: lastTris }),

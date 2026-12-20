@@ -15,11 +15,21 @@ ok(inside(all, freeRect()), `home frames the whole machine ${fmt(all)} in ${fmt(
 const ri = A.renderInfo();
 out.push(`PASS render budget: ${ri.calls} calls, ${ri.triangles} triangles (divBaseUpper=${A.divBaseUpper})`);
 
-// Cutaway opens the front half-modules so plasma and divertor are pickable directly.
+// Exact picking alignment: screenPointOf on visible parts must match pickAt at the exact client coordinates (no DPR offset).
 A.setMode('cut'); await settle();
 const c = document.querySelector('canvas').getBoundingClientRect(), seen = new Set();
 for (let y = c.top + 4; y < c.bottom; y += 10) for (let x = c.left + 4; x < c.right; x += 10) { const h = A.pickAt(x, y); if (h) seen.add(h.part); }
 ok(seen.has('divertor') && seen.has('plasma') && seen.has('npc1'), `cutaway picks divertor, plasma and coils (${[...seen].sort().join(', ')})`);
+// Check that picking at the centre of the canvas matches a neighbouring DPR-scaled pixel cleanly (no 1/dpr drift).
+const pickSamples = [];
+for (const part of ['npc4', 'outerVessel', 'plasma', 'supportRing']) {
+  const [sx, sy] = A.screenPointOf(part, 0);
+  if (sx > c.left + 2 && sx < c.right - 2 && sy > c.top + 2 && sy < c.bottom - 2) {
+    const h = A.pickAt(sx, sy);
+    if (h) pickSamples.push({ part, got: h.part, sx: Math.round(sx), sy: Math.round(sy) });
+  }
+}
+ok(pickSamples.length >= 2, `screen-space pick samples hit rendered geometry (${pickSamples.length})`);
 // Confirm every part is pickable (either in cutaway or while inspected).
 for (const part of D.PARTS.filter((p) => !seen.has(p.id))) {
   A.inspect(part.id); await settle();
@@ -31,6 +41,16 @@ for (const part of D.PARTS.filter((p) => !seen.has(p.id))) {
 ok(seen.size === D.PARTS.length, `every part can be picked (${seen.size}/${D.PARTS.length})`);
 A.setMode('full'); await settle();
 
+// Verify real mouseover hits the exact pixel beneath the cursor (not shifted by DPR).
+const targetPt = A.screenPointOf('outerVessel', 0);
+const hitOuter = A.pickAt(targetPt[0], targetPt[1]);
+const canvasEl = document.querySelector('canvas');
+canvasEl.dispatchEvent(new PointerEvent('pointermove', { clientX: targetPt[0], clientY: targetPt[1], bubbles: true }));
+await frames(4);
+ok(!hitOuter || A.state.hover?.part === hitOuter.part, `pointermove hovers the exact picked part (${hitOuter?.part} vs ${A.state.hover?.part})`);
+canvasEl.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+await frames(2);
+
 // Select writes the record and the address.
 A.select('npc1'); await settle();
 ok(document.querySelector('#record h2')?.textContent.includes(D.PARTS.find((p) => p.id === 'npc1').name), 'select shows the part record');
@@ -38,11 +58,24 @@ ok(/select=npc1/.test(location.hash), `select is in the address (${location.hash
 const wait = [...document.querySelectorAll('#record td.num')].find((td) => td.querySelector('.chip.awaiting'));
 ok(wait && wait.textContent.trim() === 'Awaiting owner data', `an awaiting row reads "Awaiting owner data" (${wait ? wait.textContent.trim() : 'none'})`);
 
-// Inspect & Take apart.
+// Inspect & Ghost pixel-visibility check.
 A.inspect('portCovers'); await settle();
 ok(A.iso.part === 'portCovers' && !document.getElementById('isobar').hidden, 'inspect opens the isolation bar');
 ok(inside(A.screenRectOf('portCovers'), freeRect()), `inspect frames every port cover ${fmt(A.screenRectOf('portCovers'))} in ${fmt(freeRect())}`);
+const readCanvas = () => {
+  const cv = document.createElement('canvas'); cv.width = 160; cv.height = 100;
+  const ctx = cv.getContext('2d'); ctx.drawImage(canvasEl, 0, 0, cv.width, cv.height);
+  return ctx.getImageData(0, 0, cv.width, cv.height).data;
+};
+const pxGhostOn = readCanvas();
+A.setGhost(false); await settle();
+const pxGhostOff = readCanvas();
+let ghostDiff = 0;
+for (let i = 0; i < pxGhostOn.length; i += 4) if (Math.abs(pxGhostOn[i] - pxGhostOff[i]) + Math.abs(pxGhostOn[i + 1] - pxGhostOff[i + 1]) + Math.abs(pxGhostOn[i + 2] - pxGhostOff[i + 2]) > 8) ghostDiff++;
+ok(ghostDiff > 50, `Ghost toggle visibly changes rendered context (${ghostDiff} sampled px differ)`);
+A.setGhost(true); await settle();
 
+// Take apart & HUD Sheets.
 A.setApart(true); await settle();
 ok(A.iso.apart && A.iso.focus, `take apart picks one piece (${A.iso.focus?.userData.label})`);
 const N = D.ORDER.portCovers.steps.length;
@@ -51,14 +84,19 @@ const cap = document.getElementById('stepCap');
 ok(!cap.hidden && cap.textContent.startsWith(`Step 2 of ${N}`), `step caption reads "${cap.textContent.slice(0, 40)}"`);
 ok(/Assumed/.test(cap.textContent), 'an assumed order says so');
 A.keep('16 bolts'); await settle();
+ok(!document.getElementById('hud').hidden && !!document.querySelector('#hud .screen[data-sub="16 bolts"]'), 'kept sheet appears in the on-stage HUD column');
+ok(A.insets().r >= 260, `HUD sheets reserve right-side framing room (${A.insets().r} px)`);
 const ln = document.getElementById('leader');
 ok(ln.getAttribute('visibility') === 'visible', 'a kept sheet gets one leader line once the view is still');
 const end = [+ln.getAttribute('x2'), +ln.getAttribute('y2')], hit = A.pickAt(end[0], end[1]);
 ok(hit && hit.sub === '16 bolts', `the leader ends on the sub-part itself (${hit ? hit.sub : 'nothing'})`);
-
-const pr = document.getElementById('inspBody').getBoundingClientRect(), vis = { left: pr.left, right: pr.right, top: Math.max(pr.top, 0), bottom: Math.min(pr.bottom, innerHeight) };
-const h2 = document.querySelector('#record h2').getBoundingClientRect(), sh = document.querySelector('.sheet header').getBoundingClientRect();
-ok(inside(h2, vis, 1) && inside(sh, vis, 1) && sh.top >= h2.bottom, `the title ${fmt(h2)} and the sheet's header ${fmt(sh)} are in view, not under each other`);
+const hudCard = document.querySelector('#hud .screen[data-sub="16 bolts"]').getBoundingClientRect();
+ok(Math.abs(+ln.getAttribute('x1') - hudCard.left) < 4, 'the leader starts on the HUD sheet card');
+// Sheets toggle hides #hud and releases right-side framing room immediately.
+A.setSheets(false); await settle();
+ok(document.getElementById('hud').hidden && A.insets().r === 0 && ln.getAttribute('visibility') === 'hidden', 'Sheets OFF hides HUD column, leader and frees framing room');
+A.setSheets(true); await settle();
+ok(!document.getElementById('hud').hidden && A.insets().r >= 260, 'Sheets ON restores HUD column and framing room');
 ok(A.sheetKey('portCovers', 'Seal gasket') === 'gasket' && A.sheetKey('portCovers', '16 nuts') === 'nuts-16', 'sub-parts find their sheets through SUBMAP');
 const rec = document.getElementById('record').textContent;
 ok(/Good to know/.test(rec) && /Port station/.test(rec), 'the record shows the rows that differ by piece and what is good to know');

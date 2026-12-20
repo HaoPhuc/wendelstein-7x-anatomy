@@ -53,6 +53,6 @@ ok(by('install').hidden, 'Back to Study closes Install view');
 click('tRun'); by('inspBody').querySelectorAll('button.primary')[3].click(); await settle();
 ok(A.iso.part === 'portCovers' && A.iso.apart && A.iso.step === 2, 'Run guide opens port cover step 2');
 click('bSheets'); A.keep('16 bolts'); await settle();
-ok(document.querySelector('#record .sheet')?.offsetWidth > 0, 'keeping a sheet restores sheets visibility');
+ok(!by('hud').hidden && document.querySelector('#hud .screen[data-sub="16 bolts"]')?.offsetWidth > 0, 'keeping a sheet restores HUD sheets visibility');
 A.endInspect(); await settle();
 return out;

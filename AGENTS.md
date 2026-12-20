@@ -59,11 +59,16 @@ node checks/gate/matrix.mjs --themes lab --states "home;cut:A.setMode('cut');sel
 node checks/check.mjs . out/gate.json out/gate
 ```
 
-Current counts: 10 data sections passed. GPU smoke 130 passed, offline 36 passed, layout 768 passed with 148 documented glossary and skip-link exemptions. Software rendering 129 passed with one performance warning at 1 fps. No failures.
+Current counts: 10 data sections passed. GPU smoke 139 passed, offline 36 passed, layout 768 passed with 148 documented glossary and skip-link exemptions. No failures. (Software rendering was not re-run after this edit.)
 
 ## Handoff log
 
 Newest first. Write an entry whenever a session ends with work another agent may pick up.
+
+### 2026-12-20 · Antigravity · main
+
+Fixed hover picking alignment, Ghost x-ray compositing and on-stage HUD Sheets parity with MinimaK. Sized `rtInk`/`rtColor` to exact integers, scaled `pixel(x, y)` via `getBoundingClientRect()`, rendered before hover-picking in `frame()`, used `d0 > uRange - 0.1` with 12-bit `inkIdAt` in `post` (avoiding `inkId = 256` collision), and upgraded `FRAG_COLOR` highlight to `litLayer`. Enabled visible Ghost context (`lab: 0.11`, `greyscale: 0.12`, `blueprint: 0.15`, `dark: 0.12`), cleared `rtColor` to `(0x000000, 0)`, and composited premultiplied alpha in `post`. Added the `256px` on-stage `#hud` Sheets column (`268px` right inset while open, fold/close all, `150 ms` hover preview, leader from card edge to sub-part, `Sheets` toggle). Preserved the `Outer vessel (H)` toggle. Also propagated picking, Ghost compositing and checks to `fusion-machine-anatomy`.
+10 data sections passed. GPU smoke 139 passed (0 fail, 0 warn), offline 36 passed (`W7-X.html` 1,228,854 bytes), layout 768 passed with 148 documented glossary and skip-link exemptions (0 fail). Software rendering, real touch hardware, Safari, Firefox and screen readers were not checked after this edit. Committed and pushed to main on owner request.
 
 ### 2026-12-20 · Codex · codex/outer-vessel-visibility
 
