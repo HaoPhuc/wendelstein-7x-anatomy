@@ -20,6 +20,7 @@ does, or says to.
 
 | Date | Decision | Decided by |
 | --- | --- | --- |
+| 2026-12-20 | Use the blue and lavender glow in the MinimaK video as visual inspiration for plasma across devices | user |
 | 2026-12-20 | Offer a reversible control to hide the cryostat outer vessel for structural study | user |
 | 2026-12-20 | Match MinimaK workbench exactly: 4 themes (`lab`, `greyscale`, `blueprint`, `dark`), full-page Install (`joints.js`), Documentation export, Voice/Hand dialogs, portable `W7-X.html` | user |
 | 2026-12-19 | Public sources only; unknown values stay `awaiting` ("Awaiting owner data"); zero `verify` tags | default (skill) |
@@ -64,6 +65,11 @@ Current counts: 10 data sections passed. GPU smoke 139 passed, offline 36 passed
 ## Handoff log
 
 Newest first. Write an entry whenever a session ends with work another agent may pick up.
+
+### 2026-12-20 · Codex · codex/plasma-glow
+
+Rendered the illustrative glow by integrating emission through the existing VMEC sections. Kept the original surface for picking and Blueprint outlines. Updated the Plasma switch and component note and rebuilt W7-X.html. The reference video stays outside the repository.
+Chrome passed 139 smoke, 36 offline, 768 layout and 14 targeted plasma checks. All 148 layout warnings were existing exemptions. The data check passed 11 sections with live inventory. Reviewed desktop and emulated phone previews. Physical phones, Safari, Firefox, screen readers and software rendering were not tested in this pass.
 
 ### 2026-12-20 · Antigravity · main
 
