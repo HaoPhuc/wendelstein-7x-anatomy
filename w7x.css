@@ -24,10 +24,10 @@
   #toolbar #rowExplore #bCut .lbl { display: none; }
 }
 #plasmaSwitch { padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; min-height: 32px; }
-#plasmaSwitch[aria-checked=true] { color: #ffafd2; background: #ff92bf1f; }
+#plasmaSwitch[aria-checked=true] { color: #c6c5ff; background: #908bff1f; }
 :root.greyscale #plasmaSwitch[aria-checked=true] { color: #1f1206; background: #ff7a1a; }
 :root.blueprint #plasmaSwitch[aria-checked=true] { color: #eef4ff; background: #ffffff28; }
-:root.holo #plasmaSwitch[aria-checked=true] { color: #ffd4f0; background: #e84fa038; }
+:root.holo #plasmaSwitch[aria-checked=true] { color: #d3cfff; background: #7564ff38; }
 
 /* Toolbar and inspect bar */
 #card.inspecting #toolbar { display: flex; flex-direction: column; align-items: stretch; inset: 16px 16px auto; gap: 0; padding: 7px 9px; background: var(--bar-bg, var(--card)); border: 1px solid var(--edge); pointer-events: auto; }
