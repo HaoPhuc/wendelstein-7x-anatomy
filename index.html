@@ -355,7 +355,7 @@ $('themeWrap').hidden = true;
 const TONES = {
   coil: '#cc6637', planar: '#ce8047', copper: '#cc6637',
   steel: '#d6d9df', steel2: '#939eaf', bolt: '#7a8ea3',
-  carbon: '#4e5d6e', glass: '#5396af', plasma: '#817bff',
+  carbon: '#4e5d6e', glass: '#5396af', plasma: '#d590f6',
 };
 const HOLO_COLOR = new THREE.Color('#3880d2');
 const HOLO_SILVER = new THREE.Color('#b0bde2');
@@ -611,7 +611,7 @@ function plasmaAtlas(geometry) {
   atlas.needsUpdate = true;
   return {
     tSections: { value: atlas }, uOrigin: { value: origin }, uSpan: { value: size * scale },
-    uCount: { value: count }, uPeriods: { value: W7X_CURVES.nfp }, uStep: { value: span.x / 16 },
+    uCount: { value: count }, uPeriods: { value: W7X_CURVES.nfp }, uStep: { value: span.x / 32 },
     uBounds: { value: new THREE.Vector2(bounds.max.x, Math.max(-bounds.min.y, bounds.max.y)) },
   };
 }
@@ -660,34 +660,33 @@ function plasmaMaterial(geometry) {
       lo = max(lo, mid - span);
       hi = min(hi, mid + span);
     }
-    float light = 0.0, hue = 0.0;
-    for (int i = 0; i < 144; ++i) {
+    float light = 0.0, pinkLight = 0.0;
+    for (int i = 0; i < 272; ++i) {
       float t = floor(lo) + float(i) + 0.5;
       if (t > hi) break;
       vec3 p = origin + vStep * t;
       float d = interior(p);
       if (d <= 0.0) continue;
-      // Illustrative variation in the discharge, not a measured profile.
-      float phi = atan(p.y, p.x), z = p.z / unit * 0.2;
-      float fold = sin(3.0 * phi + 1.7 * z) + 0.55 * sin(7.0 * phi - 2.4 * z);
-      float veil = sin(11.0 * phi + fold + 0.7 * sin(4.0 * z + phi));
-      float weight = smoothstep(0.0, 1.0, d) * (1.0 + 0.16 * veil);
+      // Follow the signed distance to the twisted VMEC boundary. The five
+      // periods share an illustrative violet edge and pale pink highlights.
+      float edge = smoothstep(0.0, 0.24, d) * (1.0 - smoothstep(0.22, 0.72, d));
+      float phase = uPeriods * atan(p.y, p.x);
+      float highlight = 0.5 + 0.5 * cos(phase - 3.0 * p.z / uSpan);
+      float weight = edge * (0.68 + 0.62 * highlight);
       light += weight;
-      hue += weight * sin(3.0 * phi + fold * 0.56 + 0.5 * veil + 0.45);
+      pinkLight += weight * highlight;
     }
-    float warmth = 0.52 + 0.47 * hue / max(0.001, light);
-    float depth = light * (0.15 + 0.025 * warmth);
-    float core = smoothstep(0.02, 1.45, depth);
-    vec3 blue = mix(vec3(0.085, 0.22, 0.96), vec3(0.32, 0.24, 0.90), warmth);
-    vec3 lilac = mix(vec3(0.35, 0.50, 1.0), vec3(0.82, 0.74, 1.0), warmth);
-    vec3 c = mix(blue, lilac, core);
-    float alpha = 1.0 - exp(-2.8 * depth);
+    float pinkShare = pinkLight / max(light, 0.001);
+    float intensity = smoothstep(3.0, 15.0, light);
+    vec3 c = mix(vec3(0.53, 0.23, 1.0), vec3(1.0, 0.47, 0.80), pinkShare);
+    c = mix(c, vec3(1.0, 0.93, 1.0), intensity * 0.94);
+    float alpha = 1.0 - exp(-0.148 * light);
     if (blueprint) {
       vec2 dotXY = mod(gl_FragCoord.xy / uDpr, 4.0) - 2.0;
-      alpha *= 1.0 - smoothstep(0.6 + core, 1.1 + core, length(dotXY));
+      alpha *= 1.0 - smoothstep(0.6 + intensity, 1.1 + intensity, length(dotXY));
       c = vec3(0.90, 0.94, 1.0);
     }
-    if (hologram) alpha *= 0.74;
+    if (hologram) c *= vec3(1.25, 0.87, 0.83);
     if (uLit > 0.2) c = mix(c, uLitC, uLit > 0.4 ? 0.55 : 0.30);
     else alpha *= 1.0 - uFocus;
     gl_FragColor = vec4(c, alpha);
