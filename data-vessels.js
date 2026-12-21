@@ -129,7 +129,7 @@
         ['Vertical envelope (VMEC)', 'z = −0.876 to +0.928 m', 'S6'],
         ['Coil current ratio (EIM)', 'Equal NPC current; 0 A planar coils', 'S16'],
       ],
-      know: 'The glow inside the VMEC boundary is illustrative. The plasma display switches off automatically whenever Explode or Take apart is active, because energy is off while the machine is open.',
+      know: 'The violet and pale pink glow along the VMEC boundary is illustrative. The plasma display switches off automatically whenever Explode or Take apart is active, because energy is off while the machine is open.',
       connects: [],
     },
   ];

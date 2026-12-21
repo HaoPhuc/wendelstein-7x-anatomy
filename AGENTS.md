@@ -20,6 +20,7 @@ does, or says to.
 
 | Date | Decision | Decided by |
 | --- | --- | --- |
+| 2026-12-21 | Choose plasma colours for each device using its working gases as a guide. Keep the MinimaK video as a visual reference. | user |
 | 2026-12-20 | Use the blue and lavender glow in the MinimaK video as visual inspiration for plasma across devices | user |
 | 2026-12-20 | Offer a reversible control to hide the cryostat outer vessel for structural study | user |
 | 2026-12-20 | Match MinimaK workbench exactly: 4 themes (`lab`, `greyscale`, `blueprint`, `dark`), full-page Install (`joints.js`), Documentation export, Voice/Hand dialogs, portable `W7-X.html` | user |
@@ -60,11 +61,16 @@ node checks/gate/matrix.mjs --themes lab --states "home;cut:A.setMode('cut');sel
 node checks/check.mjs . out/gate.json out/gate
 ```
 
-Current counts: 10 data sections passed. GPU smoke 139 passed, offline 36 passed, layout 768 passed with 148 documented glossary and skip-link exemptions. No failures. (Software rendering was not re-run after this edit.)
+Current counts: 11 data sections passed. GPU smoke 139 passed, offline 36 passed, layout 768 passed with 148 documented glossary and skip-link exemptions. No failures. (Software rendering was not re-run after this edit.)
 
 ## Handoff log
 
 Newest first. Write an entry whenever a session ends with work another agent may pick up.
+
+### 2026-12-21 · Codex · codex/plasma-colors
+
+Concentrated the illustrative glow at the twisted VMEC boundary, with violet shading and pale pink-white highlights across all five periods. Updated the Plasma switch and component note and rebuilt W7-X.html. The colours are illustrative and do not identify a particular discharge.
+Chrome passed 139 smoke, 36 offline, 768 layout and 14 targeted plasma checks. All 148 layout warnings were documented exemptions. The live inventory data check passed 11 sections. Reviewed desktop and emulated phone previews. Physical phones, Safari, Firefox, screen readers and software rendering were not tested.
 
 ### 2026-12-20 · Codex · codex/plasma-glow
 
