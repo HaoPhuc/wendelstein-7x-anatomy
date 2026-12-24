@@ -42,13 +42,16 @@ Open `http://127.0.0.1:8080/`.
 | `C` | Cutaway | Opens front half-modules (Module 1 A/B + Module 5 A `plasmaVessel`) to expose divertor & plasma |
 | `P` | Plasma toggle | Shows/hides the VMEC plasma while Cutaway is active |
 | `V` / `X` | Voice / Hand control | Opt-in Voice commands/Q&A (Web Speech + text input) and Hand tracking dialog |
+| `S` / `L` / `Z` | Sheets while inspecting | Hide or show the kept sheets, tidy them back into the column, or zoom to a sub-part |
 | `/` | Search parts list | Filters by name, description, and specification values |
 | `Esc` | Step back one level | Install → step → apart → all pieces → leave inspect → clear selection; never closes kept sheets |
 
-Hover previews a sub-part sheet; clicking keeps it. One leader line ties the active kept sheet to its sub-part once
+Hover previews a sub-part sheet; clicking keeps it. Kept sheets can be dragged, resized, folded and tidied; on a phone they sit in a
+pull-up drawer. One leader line ties the active kept sheet to its sub-part once
 the view is still. Deep links store state in the URL hash (`#part=...&piece=...&sheets=...&apart=1&step=2&view=...&theme=lab`).
 The **Install** tab opens a full-page joint reference (`joints.js`) with summed kit lists, printable sheets (`Print or save PDF`),
 and CSV download (`W7-X-install-reference.csv`), all labelled **Reference only** with **Awaiting owner data** gaps.
+The **Lawson** tab plots W7-X shot 20171207.006 (OP1, 2017) with other machines and a D-T ignition line, from `S29`.
 **Documentation ↓** exports a standalone HTML study reference (`W7-X-reference.html`).
 
 ## Files
@@ -59,7 +62,7 @@ and CSV download (`W7-X-install-reference.csv`), all labelled **Reference only**
 | `workspace.css` / `fonts.css` | Shared MinimaK workbench stylesheet and bundled local font CSS (plus `vendor/three.min.js` and `vendor/LICENSE.txt`) |
 | `w7x.css` | W7-X 4-theme styles, radio theme menu, `#isobar`, `#record`, `#install`, print pack, mobile brand swap (`W7-X`) |
 | `w7x-curves.js` | Published W7-X CAD coil Fourier centrelines (`coils.w7x_v001`) and VMEC EIM/EJM plasma boundary modes (`m`, NFP = 5) |
-| `data-sources.js` | Source ledger (`S1`–`S28`), `GROUPS`, `HEADLINE`, `GLOSSARY`, `NOT_DRAWN`; initializes `window.MACHINE_DOCS` |
+| `data-sources.js` | Source ledger (`S1`–`S29`), `GROUPS`, `HEADLINE`, `GLOSSARY`, `NOT_DRAWN`, page text (`PAGE`) and the Lawson chart (`LAWSON`); initializes `window.MACHINE_DOCS` |
 | `data-magnets.js` | Records, joins, orders, and sheets for `npc1`–`npc5`, `pcA`, `pcB`, `supportRing`, and `interCoil` |
 | `data-vessels.js` | Records, joins, orders, and sheets for `outerVessel`, `plasmaVessel`, `ports`, `portCovers`, `divertor`, and `plasma` |
 | `joints.js` | Full-page Install reference (`window.MACHINE_JOINTS`): 10 representative bolted equatorial port joints, kit quantities, `GAPS.BOLTED` |
@@ -79,11 +82,12 @@ Every value row carries an explicit evidence tag. **Zero `verify` tags** remain 
 - **Derived (computed from tagged values):** 3 rows
 - **To verify:** 0 rows
 
-### Source ledger summary (`S1`–`S28`, all HTTP 200, accessed 2026-12-19)
+### Source ledger summary (`S1`–`S28` accessed 2026-12-19, `S29` accessed 2026-12-22)
 
 - **IPP official pages & brochure:** `S1` (W7-X intro), `S2` (W7-X overview), `S3` (Technology), `S4` (W7-X brochure 2023), `S12` (254th port news 2013), `S19` (Diagnostics), `S22` (OP2 divertor news 2022), `S28` (Plasma boundary).
 - **Published geometry datasets (MIT License):** `S5` (`simsopt` `W7-X.dat`, CAD coil set `coils.w7x_v001`, J. Geiger), `S6` (`simsopt` `input.W7-X_standard_configuration`, VMEC EIM/EJM boundary, M. Landreman / J. Geiger DB).
 - **Peer-reviewed papers & reports (MPG.PuRe):** `S7` (Rummel et al. 2012, magnets), `S8` (Risse et al. 2009, coil casing), `S9` (Risse et al. 2018, OP1 coil ops), `S10` (Koppe et al. 2009, cryostat & CSR), `S11` (Wegener 2009, construction & 254 ports), `S13` (Boscary et al. 2021, divertor completion), `S14` (Boscary et al. 2019, divertor areas), `S15` (Fuellenbach et al. 2020, control coils), `S16` (Endler et al. 2021, standard config & CVPs), `S17` (Mendelevitch et al. 2013, baffles & shields), `S18` (Geiger et al. 2019, -2.52 T EIM field), `S20` (Rummel et al. 2012, trim coils), `S21` (IPP Sci. Rep. 2023–2025, OP2 heating & PSUs), `S23` (Rummel et al. 2020, cryoplant), `S24` (Ehrke et al. 2019, CVPs), `S25` (Peacock et al. 2011, SS wall panels), `S26` (Hein et al. c.2003, early PV / 299 ports), `S27` (Bosch et al. 2015, commissioning).
+- **Lawson chart:** `S29` (Wurzel and Hsu 2025, Table II).
 
 No encyclopaedia or AI-generated figures are cited.
 
@@ -113,7 +117,7 @@ Node 18+ and an installed Chrome, Chromium, or Edge; run one suite at a time:
 
 ```powershell
 # 1. Data contract & release gate (0 verify tags, joints checked)
-node checks/check-data.mjs data-sources.js data-magnets.js data-vessels.js joints.js --cite-file index.html --release
+node checks/check-data.mjs data-sources.js data-magnets.js data-vessels.js joints.js --cite-file index.html --cite-file data-sources.js --release
 
 # 2. Core smoke + workspace + 4-theme suite
 node checks/check.mjs . checks/smoke.json out/smoke
@@ -127,17 +131,21 @@ $json = node checks/gate/matrix.mjs --themes lab --states "home;cut:A.setMode('c
 [System.IO.File]::WriteAllText((Resolve-Path 'out').Path + '\gate.json', ($json -join "`n"), (New-Object System.Text.UTF8Encoding $false))
 node checks/check.mjs . out/gate.json out/gate
 
-# 5. Software-rendering check (SwiftShader)
+# 5. The feature set shared by every machine in the hub
+node checks/check.mjs . checks/parity.json out/parity
+
+# 6. Software-rendering check (SwiftShader)
 $env:CHECK_FLAGS='--use-angle=swiftshader'; node checks/check.mjs . checks/smoke.json out/swiftshader
 ```
 
 ### Current verified counts
 
-- **`check-data.mjs --release` (with `joints.js`):** 10/10 sections passed, 0 warnings, 0 failures (`published 325, assumed 61, awaiting 36, derived 3, verify 0`).
-- **GPU smoke** passed 130 checks with 0 failures and 0 warnings. The glide averaged 165 fps.
+- **`check-data.mjs --release` (with `joints.js`):** 11/11 sections passed, 0 warnings, 0 failures (`published 325, assumed 61, awaiting 36, derived 3, verify 0`).
+- **GPU smoke** passed 139 checks with 0 failures and 0 warnings.
+- **Shared feature set** passed 68 checks on desktop and phone sizes.
 - **Portable viewer** passed 36 offline checks when loaded from disk.
 - **Layout and contrast** passed 768 checks across 17 scenarios with 0 failures and 148 exemption notices.
-- **SwiftShader** passed 129 checks with 0 failures and one performance warning. The glide averaged 1 fps.
+- **SwiftShader** passed 129 checks on 2026-12-20 with one performance warning. It was not run again after the shared feature set was added.
 - **Gate exemptions (`checks/gate/exempt.json`):** `button.term` (inline prose glossary links keep natural line height/width) and `.skip` (accessibility skip link parked off screen until focused).
 
 ### Not checked by headless Chrome

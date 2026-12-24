@@ -227,6 +227,14 @@
       date: 'undated (© 2026)', accessed: ACCESSED,
       gives: '10 divertor collector plates and actively water-cooled CFC concept rated to 10 MW/m².',
     },
+    {
+      id: 'S29', short: 'Wurzel and Hsu, 2025',
+      title: 'Continuing progress toward fusion energy breakeven and gain as measured against the Lawson criteria',
+      who: 'S. E. Wurzel and S. C. Hsu',
+      url: 'https://arxiv.org/abs/2505.03834',
+      date: '2025', accessed: '2026-12-22',
+      gives: 'Table II: temperature, density, confinement time and triple product of W7-X shot 20171207.006 and of the comparison machines.',
+    },
   ];
 
   const GROUPS = [
@@ -275,7 +283,41 @@
     ['Buildings & torus hall', 'Torus hall, basements, adjacent RF hall, and transformer cabin; exact hall dimensions awaiting a readable primary source.', 'awaiting'],
   ];
 
+  // Text the page shows about the machine as a whole.
+  const PAGE = {
+    id: 'w7x', name: 'Wendelstein 7-X', home: { az: -56, el: 28 },
+    scope: 'Wendelstein 7-X · IPP Greifswald, Germany. OP2 with water-cooled island divertor, standard magnetic configuration (EIM/EJM). Reference only. This schematic is for study and cannot establish dimensions or maintenance procedures.',
+    help: [
+      ['See the coils and plasma', 'Hide the outer vessel (H) to see the coils. Use Cutaway (C) and the Plasma switch (P) to see the divertor and plasma.'],
+      ['Themes', 'Use the Colour menu to switch between Colour, Greyscale, Blueprint and Hologram.'],
+    ],
+  };
+  const VESSEL_VIEW = { label: 'Outer vessel', names: 'outer vessel and thermal shield', parts: ['outerVessel'] };
+
+  // Lawson chart: ion temperature in keV, triple product in keV s m⁻³.
+  const LAWSON = {
+    lead: 'A power plant needs hot, dense plasma that keeps its heat. The chart combines the three in one number, the triple product.',
+    t: [0.1, 100], n: [1e14, 1e23],
+    curve: {
+      name: 'Ignition line, D-T', label: ['D-T ignition', 20, 2.2e22], what: 'Our own calculation. Lowest at 3.0 × 10²¹ near 14 keV', tag: 'derived',
+      points: [[4.6,3.64e22],[5,1.64e22],[6,7.55e21],[7,5.26e21],[8,4.24e21],[10,3.35e21],[12,3.04e21],[14,2.95e21],[17,3.04e21],[20,3.28e21],[25,3.9e21],[30,4.74e21],[40,7.03e21],[50,1.02e22],[70,1.94e22],[100,4.22e22]],
+    },
+    points: [
+      { name: 'W7-X', what: '2017, shot 20171207.006', t: 3.5, n: 6.2e19, tag: 'S29', kind: 'own' },
+      { name: 'GDT', what: '2018, mirror machine', t: 0.45, n: 3.0e15, tag: 'S29', kind: 'ref' },
+      { name: 'JET', what: '1991, tokamak', t: 18.6, n: 6.1e20, tag: 'S29', kind: 'ref', at: [-9, 4, 'end'] },
+      { name: 'TFTR', what: '1995, tokamak', t: 43, n: 7.9e20, tag: 'S29', kind: 'ref', at: [0, 16, 'middle'] },
+    ],
+    notes: [
+      ['W7-X in 2017: ion temperature 3.5 keV, density 8 × 10¹⁹ m⁻³ and energy confinement time 0.22 s.', ['S29']],
+      ['This shot is from OP1, before the water-cooled divertor of this model was fitted. The table gives no later W7-X shot.', ['S29', 'S22']],
+    ],
+  };
+
   root.MACHINE_DOCS = {
+    PAGE,
+    LAWSON,
+    VESSEL_VIEW,
     SOURCES,
     GROUPS,
     HEADLINE,

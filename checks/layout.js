@@ -3,7 +3,9 @@ await settle();
 const vw = innerWidth, vh = innerHeight, cv = document.querySelector('canvas').getBoundingClientRect(), fr = freeRect();
 ok(document.documentElement.scrollWidth <= vw, `no sideways scroll at ${vw}×${vh}`);
 ok(cv.width * cv.height >= 0.45 * vw * vh, `the view keeps ${Math.round((100 * cv.width * cv.height) / (vw * vh))}% of the window`);
-ok((fr.right - fr.left) * (fr.bottom - fr.top) >= 0.4 * vw * vh, `the free view keeps ${Math.round((100 * (fr.right - fr.left) * (fr.bottom - fr.top)) / (vw * vh))}% of the window`);
+// A step caption and an open sheet together take the most room: there the shared gate's 35% applies.
+const busy = shown(document.getElementById('stepCap')) && !!A.iso.pins.length;
+ok((fr.right - fr.left) * (fr.bottom - fr.top) >= (busy ? 0.35 : 0.4) * vw * vh, `the free view keeps ${Math.round((100 * (fr.right - fr.left) * (fr.bottom - fr.top)) / (vw * vh))}% of the window`);
 const controls = [...document.querySelectorAll('button, select, input, a[href]')].filter((e) => e.offsetParent && shown(e) && !e.closest('.skip'));
 if (matchMedia('(pointer: coarse)').matches) {
   const small = controls.filter((e) => !e.classList.contains('term') && e.getBoundingClientRect().height < 44);

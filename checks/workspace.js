@@ -20,9 +20,14 @@ const guide = await (await fetch(by('tsDocs').href)).text();
 ok(guide.includes('Wendelstein 7-X') && guide.includes('Awaiting owner data') && !guide.includes('SPM1') && !guide.includes('WEST'), 'downloaded guide uses W7-X evidence and preserves gaps');
 
 // Dialogs work offline
-for (const id of ['bSettings', 'bVoice', 'bHand', 'bHelp', 'tSources']) {
+for (const id of ['bVoice', 'bHand']) {
   click(id); ok(by('dialog').open && by('contents').children.length, id + ' opens without hardware access'); click('closeDialog');
 }
+// Settings, help and sources open in the side panel, as on the other machines.
+for (const [id, tab] of [['bSettings', 'help'], ['bHelp', 'help'], ['tSources', 'sources']]) {
+  click(id); ok(by('inspPanel').dataset.tab === tab && by('inspBody').innerText.trim().length > 200, id + ' opens in the side panel');
+}
+click('tMachine');
 
 // Search, filter, visibility toggle
 click('bFind'); by('search').value = 'divertor'; by('search').dispatchEvent(new Event('input'));
@@ -44,7 +49,7 @@ click('openInsp');
 
 // Full-page Install reference
 click('tsInstall'); await settle();
-ok(!by('install').hidden && document.querySelector('.app').classList.contains('is-install'), 'Install opens full-page view');
+ok(!by('install').hidden && document.querySelector('.app').classList.contains('installing'), 'Install opens full-page view');
 ok(by('instDoc').textContent.includes('Awaiting owner data') && by('instStatus').textContent.includes('Reference only'), 'Install marks Reference only and awaiting owner gaps');
 click('instBack'); await settle();
 ok(by('install').hidden, 'Back to Study closes Install view');
@@ -53,6 +58,6 @@ ok(by('install').hidden, 'Back to Study closes Install view');
 click('tRun'); by('inspBody').querySelectorAll('button.primary')[3].click(); await settle();
 ok(A.iso.part === 'portCovers' && A.iso.apart && A.iso.step === 2, 'Run guide opens port cover step 2');
 click('bSheets'); A.keep('16 bolts'); await settle();
-ok(!by('hud').hidden && document.querySelector('#hud .screen[data-sub="16 bolts"]')?.offsetWidth > 0, 'keeping a sheet restores HUD sheets visibility');
+ok(!by('hud').hidden && document.querySelector('#hud .sheet[data-sub="16 bolts"]')?.offsetWidth > 0, 'keeping a sheet restores HUD sheets visibility');
 A.endInspect(); await settle();
 return out;
