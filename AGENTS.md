@@ -62,7 +62,7 @@ node checks/check.mjs . out/gate.json out/gate
 node checks/check.mjs . checks/parity.json out/parity
 ```
 
-Current counts: 11 data sections passed. GPU smoke 139 passed, offline 36 passed, shared features 68 passed, layout 768 passed with 148 documented glossary and skip-link exemptions. No failures. (Software rendering was not re-run after this edit.)
+Current counts: 11 data sections passed. GPU smoke 145 passed, offline 42 passed, shared features 68 passed, layout 768 passed with 148 documented glossary and skip-link exemptions. No failures. (Software rendering was not re-run after this edit.)
 
 ## Handoff log
 
@@ -71,7 +71,7 @@ Newest first. Write an entry whenever a session ends with work another agent may
 ### 2026-12-24 · Claude Code · feature-parity
 
 Brought the page up to the feature set shared by every machine in the hub. The inspection bar, sheets, phone drawer, part record, Install view and Lawson chart now use the same code and styles as the Gas Dynamic Trap page. The renderer, shaders, plasma glow, geometry, data, joints and page text stay W7-X's own. Settings, help and sources now open in the side panel. The Lawson point is shot 20171207.006 from the new source S29. That shot is from OP1, and the page says so.
-Chrome passed 139 smoke, 36 offline, 68 shared-feature and 768 layout checks. All 148 layout warnings were existing exemptions. The live inventory data check passed 11 sections. `checks/layout.js` accepts 35% free view, not 40%, only while a step caption and a sheet are open together. `checks/workspace.js` follows the new side panel and class names. Physical phones, Safari, Firefox, screen readers, software rendering, and voice and hand control with real hardware were not tested. Not pushed or merged. The main folder held uncommitted edits to `index.html`, `W7-X.html` and `checks/workspace.js`; merge those by hand and run `node checks/pack.mjs` again.
+Chrome passed 145 smoke, 42 offline, 68 shared-feature and 768 layout checks. All 148 layout warnings were existing exemptions. The live inventory data check passed 11 sections. `checks/layout.js` accepts 35% free view, not 40%, only while a step caption and a sheet are open together. `checks/workspace.js` follows the new side panel and class names. Physical phones, Safari, Firefox, screen readers, software rendering, and voice and hand control with real hardware were not tested. Not pushed or merged. The main folder held uncommitted edits to `index.html`, `W7-X.html` and `checks/workspace.js`; merge those by hand and run `node checks/pack.mjs` again.
 
 ### 2026-12-21 · Codex · codex/plasma-colors
 

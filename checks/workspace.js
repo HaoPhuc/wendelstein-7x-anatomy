@@ -6,12 +6,25 @@ ok(document.documentElement.dataset.theme === 'lab' && !A.state.cut && !A.state.
 ok(Object.keys(window.PART_ART?.dark || {}).length === A.docs.PARTS.length && !!document.querySelector('.ti .thumb'), 'every part has generated dark thumbnail art');
 ok(Object.keys(window.PART_ART?.greyscale || {}).length === A.docs.PARTS.length && Object.keys(window.PART_ART?.blueprint || {}).length === A.docs.PARTS.length, 'every part has greyscale and blueprint thumbnails');
 
+const iconEl = document.querySelector('link[rel="icon"]');
+const iconHref = iconEl?.getAttribute('href') || '';
+ok(iconHref.length > 10 && !iconHref.startsWith('data:,'), 'page ships a non-empty browser tab icon');
+const tabIcon = new Image();
+tabIcon.src = iconEl?.href || '';
+await tabIcon.decode();
+ok(tabIcon.naturalWidth > 0 && tabIcon.naturalHeight > 0, 'browser tab artwork decodes');
+
 // All 4 themes via the radio menu
 for (const theme of ['greyscale', 'blueprint', 'dark', 'lab']) {
   click('bLook');
   document.querySelector(`#looks button[data-look="${theme}"]`).click();
   await settle();
   ok(document.documentElement.dataset.theme === theme && A.linkOf().includes(`theme=${theme}`), `theme menu switches to ${theme}`);
+  const visibleArt = (selector) => {
+    const svg = document.querySelector(selector);
+    return svg?.getBoundingClientRect().width > 0 && svg.getBBox().height > 0 && getComputedStyle(svg).visibility === 'visible';
+  };
+  ok(visibleArt('.brand .coil-mark') && visibleArt('#inspBody .winding'), `${theme} shows header and overview artwork`);
 }
 
 // Downloadable reference HTML

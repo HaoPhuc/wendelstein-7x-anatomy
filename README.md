@@ -141,9 +141,9 @@ $env:CHECK_FLAGS='--use-angle=swiftshader'; node checks/check.mjs . checks/smoke
 ### Current verified counts
 
 - **`check-data.mjs --release` (with `joints.js`):** 11/11 sections passed, 0 warnings, 0 failures (`published 325, assumed 61, awaiting 36, derived 3, verify 0`).
-- **GPU smoke** passed 139 checks with 0 failures and 0 warnings.
+- **GPU smoke** passed 145 checks with 0 failures and 0 warnings.
 - **Shared feature set** passed 68 checks on desktop and phone sizes.
-- **Portable viewer** passed 36 offline checks when loaded from disk.
+- **Portable viewer** passed 42 offline checks when loaded from disk.
 - **Layout and contrast** passed 768 checks across 17 scenarios with 0 failures and 148 exemption notices.
 - **SwiftShader** passed 129 checks on 2026-12-20 with one performance warning. It was not run again after the shared feature set was added.
 - **Gate exemptions (`checks/gate/exempt.json`):** `button.term` (inline prose glossary links keep natural line height/width) and `.skip` (accessibility skip link parked off screen until focused).
